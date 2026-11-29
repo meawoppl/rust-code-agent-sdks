@@ -4079,6 +4079,15 @@ pub struct LegacyAppPathString(pub String);
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ListMcpServerStatusParams {
+    /// Return only tools whose `_meta.connector_id` or `_meta.connectorId`
+    /// equals this ID. Selected servers with no matching tools still appear
+    /// on the page.
+    #[serde(
+        rename = "connectorId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub connector_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

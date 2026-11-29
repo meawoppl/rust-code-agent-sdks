@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.15] - 2026-11-28
+
+### Added
+
+- `ListMcpServerStatusParams.connector_id` (`connectorId`, optional): limits
+  `mcpServerStatus/list` tool inventories to tools whose `_meta.connector_id`
+  or `_meta.connectorId` matches. Selected servers with no matching tools
+  still appear on the page (openai/codex#64527).
+
+### Changed
+
+- Re-snapshotted the Codex app-server schemas against `openai/codex@main`.
+
 ## [0.169.14] - 2026-11-25
 
 ### Added
