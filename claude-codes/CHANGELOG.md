@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.334] - 2026-11-30
+
+Crate-side release; still tested against Claude CLI **2.1.332**. Adds typed
+partial-message streaming (`--include-partial-messages`).
+
+### Added
+
+- `StreamEvent`, the typed form of `StreamEventMessage.event`. It covers
+  `message_start`, `content_block_start`, `content_block_delta`,
+  `content_block_stop`, `message_delta`, `message_stop`, `ping` and `error`.
+  Deltas are `ContentDelta`: `Text`, `InputJson`, `Thinking` (with
+  `estimated_tokens`, the only progress signal in the CLI's default
+  `thinking.display: "updates"` mode), `Signature` and `Citations`.
+  Parsing never fails: unknown or reshaped events (e.g. the CLI's
+  `content_block_restated`, `compaction_delta`) become `Unknown(Value)`, and
+  every typed struct keeps unmodeled fields in `extra`, so events
+  re-serialize exactly. Checked frame by frame against captures in
+  `test_cases/stream_captures/`.
+- `StreamAssembler`, which folds output frames into `LiveMessage`s with
+  `LiveBlock`s (`LiveContent::Text` / `Thinking` / `ToolUse` / `Other`) for
+  live display. It handles how the CLI frames a stream:
+  - blocks keyed by `(api_message_id, index)`, with indices restarting per
+    response;
+  - one `assistant` frame per block, which finalizes it (one per joined text
+    run under `text_runs_joined`);
+  - `abandoned_blocks` on an interrupted or failed `message_stop`;
+  - `result` clearing the turn.
+
+  `LiveBlock::tool_input()` parses the accumulated `input_json_delta`
+  fragments. Available with `types` only, so it works in WASM.
+- `ClaudeCliBuilder::include_partial_messages(bool)`.
+
+### Breaking
+
+- `StreamEventMessage.event` is now `StreamEvent` instead of `Value`.
+
 ## [2.1.333] - 2026-11-24
 
 Tested against Claude CLI **2.1.332**. Models the 2.1.331 → 2.1.332

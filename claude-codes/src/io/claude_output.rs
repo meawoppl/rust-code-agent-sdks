@@ -108,7 +108,9 @@ pub enum ClaudeOutput {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StreamEventMessage {
-    pub event: Value,
+    /// The Anthropic streaming event. Never fails to parse: unknown or
+    /// unexpected shapes are [`StreamEvent::Unknown`](super::StreamEvent::Unknown).
+    pub event: super::StreamEvent,
     pub parent_tool_use_id: Option<String>,
     pub uuid: String,
     pub session_id: String,

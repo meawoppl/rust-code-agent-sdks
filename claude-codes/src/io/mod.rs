@@ -38,6 +38,8 @@ mod mcp;
 mod message_types;
 mod rate_limit;
 mod result;
+mod stream_assembler;
+mod stream_event;
 mod wrap_audit;
 
 pub use claude_input::*;
@@ -49,4 +51,6 @@ pub use mcp::*;
 pub use message_types::*;
 pub use rate_limit::*;
 pub use result::*;
+pub use stream_assembler::*;
+pub use stream_event::*;
 pub use wrap_audit::*;
