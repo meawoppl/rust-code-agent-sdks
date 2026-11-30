@@ -1,6 +1,14 @@
 ## Required follow-up: model-catalog drift
 
-**Model catalog status: not automatically checked by this workflow.** A clean
+**Antigravity is checked automatically.** The nightly
+`gemini-model-catalog.yml` workflow compares the Gemini API `models.list`
+(using the `GEMINI_API_KEY` secret) against `AntigravityModel` with
+`scripts/check_gemini_model_catalog.py`, and opens a `model-catalog-drift`
+issue on drift. The API keeps listing retired models for keys that used them,
+so retirements still come from Google's deprecations page and go in
+`antigravity-codes/tests/schemas/gemini_model_exclusions.txt`.
+
+**Codex and Claude model catalogs: not automatically checked by this workflow.** A clean
 wire-schema result does not establish that the model enum or picker is current.
 Complete this reconciliation when handling Codex or Claude drift, and record
 the result even when no model changes are found.

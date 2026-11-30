@@ -1,0 +1,12 @@
+# Gemini `generateContent` text model ids that `models.list` still returns but
+# `AntigravityModel` deliberately leaves out. The API keeps listing retired
+# models for keys whose project used them, so retirement can only come from
+# Google's deprecations page (https://aistudio.google.com/docs/deprecations).
+#
+# Format: `<model id>  <reason>`. Read by scripts/check_gemini_model_catalog.py.
+gemini-2.5-pro                 deprecated; new users get 404, shutdown 2026-12-01 (routes to gemini-3.8-flash)
+gemini-2.5-flash               deprecated; new users get 404, shutdown 2026-12-01 (routes to gemini-3.5-flash-lite)
+gemini-2.5-flash-lite          restricted to past users; docs point new projects to Gemini 4 Hydrogen / 3.5 Flash-Lite
+gemini-3.7-flash               removed from AI Studio; routes to gemini-3.8-flash
+gemini-3.5-flash               removed from AI Studio; routes to gemini-3.6-flash
+gemini-3.1-flash-lite-preview  superseded by the stable gemini-3.1-flash-lite

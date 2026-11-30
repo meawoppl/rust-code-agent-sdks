@@ -107,11 +107,13 @@
 
 pub mod error;
 pub mod handshake;
+pub mod models;
 pub mod protocol;
 mod protocol_generated;
 pub mod wire;
 
 pub use error::{Error, Result};
+pub use models::AntigravityModel;
 
 /// The `google-antigravity` release this crate's types were generated from and
 /// tested against.

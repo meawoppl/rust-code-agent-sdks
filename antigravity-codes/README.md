@@ -103,6 +103,22 @@ async fn main() -> antigravity_codes::Result<()> {
 }
 ```
 
+### Models
+
+`AntigravityModel` lists the Gemini text models a session can use
+(`AntigravityModel::known()`, with `display_name()` and `is_alias()`), and
+converts into the id `ModelBuilder` takes:
+
+```rust
+use antigravity_codes::{AntigravityModel, ModelBuilder};
+
+let model = ModelBuilder::gemini(AntigravityModel::Gemini38Flash, "api-key");
+```
+
+A nightly workflow compares the table with the Gemini API's `models.list` and
+opens an issue when it drifts. Ids the table doesn't know, including retired
+ones, pass through as `AntigravityModel::Custom`.
+
 ### Answering the harness
 
 A turn is not one-way. Depending on configuration the harness stops and waits

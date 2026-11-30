@@ -5,6 +5,29 @@ All notable changes to `antigravity-codes` are documented here.
 The version tracks the `google-antigravity` release whose harness the crate was
 generated from and tested against.
 
+## [0.1.25] - 2026-11-30
+
+Crate-side release; still tested against `google-antigravity` 0.1.24.
+
+### Added
+
+- `AntigravityModel`: a Gemini model catalog for Antigravity sessions, matching
+  `ClaudeModel` / `CodexModel` / `MuseModel`. It has `cli_arg()`,
+  `display_name()`, `is_alias()`, `catalog_default()` (`gemini-flash-latest`)
+  and `known()`, plus serde as a plain id string. Unknown and retired ids
+  round-trip through `Custom`, and `From<&str>` also accepts the API's
+  `models/<id>` form. The table is the Gemini API `models.list` as of
+  2026-11-30, filtered to `generateContent` text models: the three
+  `*-latest` aliases, Gemini 4 Neon / Hydrogen / Carbon / Argon, 3.8 and 3.6
+  Flash, 3.5 and 3.1 Flash-Lite, 3.1 Pro Preview and 3 Flash Preview. It
+  leaves out the retired `gemini-2.5-pro` / `gemini-2.5-flash` (new users get
+  a 404; shutdown 2026-12-01) and other routed or superseded ids, each listed
+  with its reason in `tests/schemas/gemini_model_exclusions.txt`.
+- Nightly `gemini-model-catalog.yml` workflow and
+  `scripts/check_gemini_model_catalog.py`. They compare `models.list` (using the
+  `GEMINI_API_KEY` repo secret) with `AntigravityModel` and open a
+  `model-catalog-drift` issue when a model is added, dropped or renamed.
+
 ## [0.1.24] - 2026-11-19
 
 Re-baseline against `google-antigravity` 0.1.24: types regenerated from the
