@@ -1,0 +1,88 @@
+name: Gemini Model Catalog
+
+# Nightly check: does `AntigravityModel` (antigravity-codes) still match the
+# Gemini API's `models.list`? The harness exposes no model catalog, so the
+# list comes from the API itself, authenticated with the GEMINI_API_KEY secret.
+
+on:
+  schedule:
+    # 07:47 UTC — offset from the schema drift checks.
+    - cron: "47 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: diff Gemini models.list vs AntigravityModel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Run catalog check
+        id: check
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set +e
+          python3 scripts/check_gemini_model_catalog.py | tee /tmp/catalog_report.md
+          STATUS=${PIPESTATUS[0]}
+          case "$STATUS" in
+            0) echo "result=no-drift"    >> "$GITHUB_OUTPUT" ;;
+            1) echo "result=drift"       >> "$GITHUB_OUTPUT" ;;
+            *) echo "result=unchecked"   >> "$GITHUB_OUTPUT" ;;
+          esac
+          exit 0  # drift files an issue instead of failing the job
+
+      - name: Open or update drift issue
+        if: steps.check.outputs.result == 'drift'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LABEL="model-catalog-drift"
+          TITLE="antigravity-codes: AntigravityModel has drifted from the Gemini API model list"
+          gh label create "$LABEL" \
+            --color "FBCA04" \
+            --description "Nightly check found drift between an upstream model catalog and an SDK model enum" \
+            --force \
+            || true
+          EXISTING=$(gh issue list --state open --label "$LABEL" --search "AntigravityModel in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            {
+              echo "_Nightly catalog re-check (run #${{ github.run_number }}, $(date -u +%Y-%m-%dT%H:%MZ)):_"
+              echo
+              cat /tmp/catalog_report.md
+            } | gh issue comment "$EXISTING" --body-file -
+          else
+            gh issue create \
+              --title "$TITLE" \
+              --label "$LABEL" \
+              --body-file /tmp/catalog_report.md
+          fi
+
+      - name: Report unchecked (job summary only)
+        if: steps.check.outputs.result == 'unchecked'
+        run: |
+          {
+            echo "## Gemini model catalog not checked"
+            echo
+            cat /tmp/catalog_report.md
+            echo
+            echo "This is **unchecked**, not clean. Will retry on the next nightly run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: All clear (job summary only)
+        if: steps.check.outputs.result == 'no-drift'
+        run: |
+          {
+            echo "## ✅ No model catalog drift"
+            echo
+            cat /tmp/catalog_report.md
+          } >> "$GITHUB_STEP_SUMMARY"
