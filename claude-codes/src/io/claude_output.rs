@@ -227,6 +227,14 @@ pub struct ToolProgressMessage {
     /// Present while a subagent API call is being retried after an error.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subagent_retry: Option<SubagentRetry>,
+    /// What the tool is doing, for display (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// Retry state carried on a [`ToolProgressMessage`] while a subagent API
@@ -279,6 +287,11 @@ pub struct CommandLifecycleMessage {
     pub scheduled_for: Option<f64>,
     pub uuid: String,
     pub session_id: String,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// Which scheduler fired a command, from
@@ -408,6 +421,11 @@ pub struct AuthStatusMessage {
     pub error: Option<String>,
     pub uuid: String,
     pub session_id: String,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -418,6 +436,11 @@ pub struct ToolUseSummaryMessage {
     pub session_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamp: Option<String>,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -425,6 +448,11 @@ pub struct PromptSuggestionMessage {
     pub suggestion: String,
     pub uuid: String,
     pub session_id: String,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// Emitted when the conversation is reset mid-stream (e.g. `/clear` sent as
@@ -481,6 +509,11 @@ pub struct ConversationResetMessage {
     /// frame was received.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timestamp: Option<String>,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// What discarded the conversation ([`ConversationResetMessage::trigger`],
