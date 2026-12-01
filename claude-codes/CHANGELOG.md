@@ -5,6 +5,59 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.335] - 2026-11-30
+
+Tested against Claude CLI **2.1.333**. Models the 2.1.332 → 2.1.333
+stream-json drift, all of it additive. The CLI's model ids are unchanged
+from 2.1.332.
+
+### Added
+
+- `written_at` on every frame: when the process wrote the line to stdout
+  (RFC 3339, its own clock). System frames carry it on the envelope as
+  `SystemMessage::written_at`, kept out of `data`, so every typed system
+  view is unchanged. `AssistantMessage`, `ResultMessage`, `RateLimitEvent`,
+  `ToolProgressMessage`, `CommandLifecycleMessage`, `AuthStatusMessage`,
+  `ToolUseSummaryMessage`, `PromptSuggestionMessage` and
+  `ConversationResetMessage` each gain a `written_at` field.
+- `InitMessage::code_mode`, `mcp_servers_denied_by_name` and
+  `mcp_servers_left_out_by_lock`. The two lists use the new
+  `McpServerConfigRef` (`name`, `scope`) and the new open `McpConfigScope`
+  (`user` / `project` / `local`).
+- `ResultMessage::code_mode_refusal` and
+  `NotificationMessage::code_mode_refusal`: why Claude Desktop's Code Mode
+  refused a resume or a start.
+- `TaskNotificationMessage::waiting_on_agents`: the subagent finished a turn
+  but waits for agents it started, so `summary` is not its result.
+- `TaskPatch::review_warning` with the new `TaskReviewWarning` (`kind`,
+  `text`) and open `TaskReviewWarningKind` (`flagged` / `refused` /
+  `unavailable`): auto mode's warning on a background run's work.
+- `ToolProgressMessage::description`.
+- `UserMessage::local_command_run`: on a user-role row of local command
+  output, the command that printed it (the same `LocalCommandRun` that
+  assistant frames carry).
+- `ToolResultMeta::screened_by_plugin` and `ToolResultMeta::input_changed`.
+- `CommandInfo::host_line_runs_own` (`hostLineRunsOwn`).
+- `ApiErrorParams::launcher_helper`, `refusal` (new open
+  `ApiErrorRefusal`: `session_owner_profile`) and `body_kind` (new open
+  `ApiErrorBodyKind`: `empty`, `event-stream`, `html`, `xml`, `json-text`,
+  `not-json`, `json-not-message`, `other-text`, `other`).
+- `AssistantMessage::api_error` docs cover the new kinds `tls_cert_invalid`,
+  `client_certificate`, `request_timeout` and `unexpected_response`.
+
+### Changed
+
+- `screened_by_plugin` follows upstream's `.catch(true)`, so a malformed
+  value reads as `Some(true)`. `input_changed`, `launcher_helper`, `refusal`
+  and `body_kind` follow `.catch(undefined)`, so a malformed value reads as
+  `None`.
+
+### Not modeled
+
+- The new CLI→host control request `ui_view` (a plugin's `$.ui.view`) and
+  the host→CLI request `set_host_prompt_open` are outside the crate's
+  control-request set.
+
 ## [2.1.334] - 2026-11-30
 
 Crate-side release; still tested against Claude CLI **2.1.332**. Adds typed

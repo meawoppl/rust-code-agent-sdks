@@ -427,6 +427,11 @@ pub struct RateLimitEvent {
     /// Unique identifier for this message
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uuid: Option<String>,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at)
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// Rate limit status information.

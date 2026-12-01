@@ -757,14 +757,41 @@ pub struct ToolResultMeta {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "deserialize_rewritten_by_plugin"
+        deserialize_with = "deserialize_catch_true"
     )]
     pub rewritten_by_plugin: Option<bool>,
+    /// `true` says a plugin hooked `session.append` for tool results when
+    /// the message was stored, whether or not it changed this one, or that
+    /// the plugins were not all known (which can last a whole session). On
+    /// an Edit's or Write's result also where a `PostToolUse` hook or a
+    /// plugin's `tool.call` / `tool.run` hook was set up for it. Either way
+    /// `tool_use_result` can hold words such a hook masks: do not draw them.
+    /// Absence proves nothing. A malformed value reads as `true`, as
+    /// upstream declares it with `.catch(true)`. Marked `@internal` upstream
+    /// (CLI 2.1.333+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_catch_true"
+    )]
+    pub screened_by_plugin: Option<bool>,
+    /// `true` says the call reached its tool with other input than its
+    /// `tool_use` block shows, because a plugin, a settings hook or a
+    /// permission answer changed it; the input itself is never sent. Stored
+    /// with the message; absence proves nothing. A malformed value reads as
+    /// absent. Marked `@internal` upstream (CLI 2.1.333+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub input_changed: Option<bool>,
 }
 
-/// Deserializes [`ToolResultMeta::rewritten_by_plugin`]: absent or `null`
-/// reads as `None`, a bool as itself, and any other value as `Some(true)`.
-fn deserialize_rewritten_by_plugin<'de, D>(deserializer: D) -> Result<Option<bool>, D::Error>
+/// Deserializes a field upstream declares with `.catch(true)`: absent or
+/// `null` reads as `None`, a bool as itself, and any other value as
+/// `Some(true)`.
+fn deserialize_catch_true<'de, D>(deserializer: D) -> Result<Option<bool>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -1678,6 +1705,17 @@ pub struct UserMessage {
     /// CLIs. Marked `@internal` upstream (CLI 2.1.332+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refusal_retry: Option<bool>,
+    /// Output only, and to be read only on a message the CLI wrote: on a
+    /// user-role message that holds what a local command printed, the
+    /// command that printed it, in the same shape as
+    /// [`AssistantMessage::local_command_run`]. Such a message is no prompt
+    /// and starts no turn by itself. On a model switch a host caused
+    /// (`set_model`, `apply_flag_settings`) `command` is `model` and `args`
+    /// is the name the host asked for. Absent from older CLIs and on a
+    /// message rebuilt from a stored session, so absence proves nothing.
+    /// Marked `@internal` upstream (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_command_run: Option<LocalCommandRun>,
     /// True when the client composed this turn from content the user did not
     /// type; its text is delivered as written (CLI 2.1.259+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1983,6 +2021,13 @@ pub struct MessageContent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SystemMessage {
     pub subtype: SystemSubtype,
+    /// When the process wrote this frame to stdout, as an RFC 3339 string on
+    /// that process's clock. Held here rather than in [`data`](Self::data),
+    /// so the typed views never see it. Absent from older CLIs, other
+    /// transports and lines printed without the writer: fall back to the
+    /// time the frame was received (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
     #[serde(flatten)]
     pub data: Value, // Captures all other fields
 }
@@ -3137,6 +3182,18 @@ pub struct CommandInfo {
     /// its name (CLI 2.1.278+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub builtin: Option<bool>,
+    /// True when Claude Code has a command of its own by this row's name and
+    /// `/name` on a local host's user frame whose `initiator` says no person
+    /// typed it runs that command, whoever defined the one this row
+    /// describes. Absent otherwise, from CLIs that do not do so, and to a
+    /// client whose `initiator` is not read. Marked `@internal` upstream
+    /// (CLI 2.1.333+).
+    #[serde(
+        rename = "hostLineRunsOwn",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub host_line_runs_own: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -3148,6 +3205,11 @@ pub struct NotificationMessage {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
+    /// On the notification that a start runs without Claude Desktop's Code
+    /// Mode: why, as a closed value whose set upstream does not publish, so
+    /// it stays a string. Marked `@internal` upstream (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_mode_refusal: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uuid: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3967,6 +4029,94 @@ pub struct InitMessage {
     /// off. Marked `@internal` upstream (CLI 2.1.331+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sandbox_enabled: Option<SandboxEnabled>,
+
+    /// For Claude Desktop's Code tab: this turn runs in Code Mode by the
+    /// public opt-in. Absent otherwise. Marked `@internal` upstream
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_mode: Option<bool>,
+
+    /// Only in a session Claude Desktop's Code tab itself started: the user,
+    /// project or local MCP servers that the app's own `deniedMcpServers`
+    /// refuses by name, that no other settings source names, and that policy
+    /// would admit otherwise. No plugin's server and none switched off;
+    /// another scope's server can run under the same name. Omitted when
+    /// empty, on transports that store frames, from the Remote Control
+    /// bridge's init, and on older CLIs. Marked `@internal` upstream
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_servers_denied_by_name: Option<Vec<McpServerConfigRef>>,
+
+    /// Only in a session Claude Desktop's Code tab itself started: the user,
+    /// project or local MCP servers that would load but for managed
+    /// settings' `strictPluginOnlyCustomization` on MCP. A `project` name is
+    /// a repository's text, and neither a name's length nor the list's is
+    /// bounded. Omitted as [`mcp_servers_denied_by_name`] is. Marked
+    /// `@internal` upstream (CLI 2.1.333+).
+    ///
+    /// [`mcp_servers_denied_by_name`]: Self::mcp_servers_denied_by_name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_servers_left_out_by_lock: Option<Vec<McpServerConfigRef>>,
+}
+
+/// An MCP server named in a config scope, as listed by
+/// [`InitMessage::mcp_servers_denied_by_name`] and
+/// [`InitMessage::mcp_servers_left_out_by_lock`] (CLI 2.1.333+).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct McpServerConfigRef {
+    pub name: String,
+    pub scope: McpConfigScope,
+}
+
+/// The config file an MCP server comes from ([`McpServerConfigRef::scope`]).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum McpConfigScope {
+    User,
+    Project,
+    Local,
+    /// A scope not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl McpConfigScope {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::Project => "project",
+            Self::Local => "local",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for McpConfigScope {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for McpConfigScope {
+    fn from(s: &str) -> Self {
+        match s {
+            "user" => Self::User,
+            "project" => Self::Project,
+            "local" => Self::Local,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for McpConfigScope {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for McpConfigScope {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// [`InitMessage::sandbox_enabled`]: wire `true`, `false` or `"unknown"`
@@ -4461,6 +4611,79 @@ pub struct TaskPatch {
     pub error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_backgrounded: Option<bool>,
+    /// Auto mode's warning on the finished work of a background subagent's
+    /// run ([`TaskUpdatedMessage`]'s `run_id`). It comes alone in its
+    /// patch, after that run's `task_notification`. It belongs to that run
+    /// and is not task state: keep it by `run_id` rather than merging it
+    /// into the task. Absence never means the work was cleared. Marked
+    /// `@internal` upstream (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_warning: Option<TaskReviewWarning>,
+}
+
+/// [`TaskPatch::review_warning`]: auto mode's review of a background
+/// subagent's finished work (CLI 2.1.333+).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskReviewWarning {
+    pub kind: TaskReviewWarningKind,
+    /// The warning as the agent's caller reads it. It can quote a model's
+    /// words about the agent's transcript: show it as untrusted plain text,
+    /// and show it for a [`kind`](Self::kind) you do not know too.
+    pub text: String,
+}
+
+/// [`TaskReviewWarning::kind`] (CLI 2.1.333+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum TaskReviewWarningKind {
+    /// `flagged`: the review blocked the work.
+    Flagged,
+    /// `refused`: nothing gave a verdict, and the work counts as unreviewed.
+    Refused,
+    /// `unavailable`: the review could not run; the milder note.
+    Unavailable,
+    /// A kind not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl TaskReviewWarningKind {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Flagged => "flagged",
+            Self::Refused => "refused",
+            Self::Unavailable => "unavailable",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for TaskReviewWarningKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for TaskReviewWarningKind {
+    fn from(s: &str) -> Self {
+        match s {
+            "flagged" => Self::Flagged,
+            "refused" => Self::Refused,
+            "unavailable" => Self::Unavailable,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for TaskReviewWarningKind {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for TaskReviewWarningKind {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// `thinking_tokens` system message — emitted as the model streams extended
@@ -4564,6 +4787,15 @@ pub struct TaskNotificationMessage {
     /// `@internal` upstream (CLI 2.1.332+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp_task: Option<McpTaskTimes>,
+    /// `true` (only with status `completed`) when the subagent has not
+    /// ended: it finished a turn and waits for agents it started or resumed.
+    /// `summary` is then not its result, and its owner gets no
+    /// `<task-notification>` for this turn. The wait is over at the task's
+    /// next `task_started` or `<task-notification>`, or a `task_updated`
+    /// with status `killed`; none comes if Claude Code exits meanwhile.
+    /// Marked `@internal` upstream (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_on_agents: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip_transcript: Option<bool>,
     /// True for housekeeping tasks the CLI does not surface as user work;
@@ -7181,7 +7413,18 @@ pub struct AssistantMessage {
     /// 2.1.330+) `named_profile_unusable` — `ANTHROPIC_PROFILE` names a
     /// profile that gives no credential (missing, unusable or signed out),
     /// and Claude Code does not fall back to the `/login` sign-in; no request
-    /// was sent, and the message text says what is wrong and what to do.
+    /// was sent, and the message text says what is wrong and what to do —
+    /// and (CLI 2.1.333+) `tls_cert_invalid` — the API's TLS certificate was
+    /// refused for another reason (expired, not yet valid, revoked, wrong
+    /// host; a wrong clock can cause the first two), so a host should not
+    /// offer a way around the check — `client_certificate` — a server that
+    /// checks TLS client certificates answered with its page for a missing
+    /// or failed certificate; a retry can help once it is fixed —
+    /// `request_timeout` — the API client's request timer or Bun's fetch
+    /// idle timer ran out before the response's headers; it does not say
+    /// the server failed — and `unexpected_response` — a non-streaming
+    /// request got a 2xx body that is not a Message, usually from a proxy or
+    /// gateway ([`ApiErrorParams::body_kind`] says what it was).
     /// Kinds with parameters carry them in [`Self::api_error_params`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub api_error: Option<String>,
@@ -7236,6 +7479,12 @@ pub struct AssistantMessage {
     pub attribution_mcp_server: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attribution_mcp_tool: Option<String>,
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`]. Only on a frame that bears no
+    /// `timestamp`; a frame written twice says when each copy left
+    /// (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// Parameters of an assistant frame's `api_error`, carried as
@@ -7318,6 +7567,163 @@ pub struct ApiErrorParams {
         deserialize_with = "deserialize_lenient_option"
     )]
     pub hold_url: Option<String>,
+    /// Error `authentication_failed` (no `api_error`) on a 401 to the main
+    /// thread: the text Claude Code appends about the launcher's credential
+    /// helper. A malformed value reads as absent. Marked `@internal`
+    /// upstream (CLI 2.1.333+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub launcher_helper: Option<String>,
+    /// `stored_login_refused`: which refusal it was, absent for every other
+    /// cause of that kind. A malformed value reads as absent (CLI 2.1.333+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub refusal: Option<ApiErrorRefusal>,
+    /// `unexpected_response`: what came back where a Message was expected,
+    /// as a kind only, with no part of the body. A malformed value reads as
+    /// absent (CLI 2.1.333+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub body_kind: Option<ApiErrorBodyKind>,
+}
+
+/// Which `stored_login_refused` it was ([`ApiErrorParams::refusal`],
+/// CLI 2.1.333+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ApiErrorRefusal {
+    /// `session_owner_profile`: the request would have gone out on a profile
+    /// or workload identity that the session's owner record does not name,
+    /// or whose files name no organization. A copy of the session without
+    /// that record can continue under the current sign-in.
+    SessionOwnerProfile,
+    /// A refusal not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl ApiErrorRefusal {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::SessionOwnerProfile => "session_owner_profile",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for ApiErrorRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for ApiErrorRefusal {
+    fn from(s: &str) -> Self {
+        match s {
+            "session_owner_profile" => Self::SessionOwnerProfile,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for ApiErrorRefusal {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ApiErrorRefusal {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
+}
+
+/// What a non-streaming request got instead of a Message
+/// ([`ApiErrorParams::body_kind`], CLI 2.1.333+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ApiErrorBodyKind {
+    /// `empty`: no body, or only whitespace.
+    Empty,
+    /// `event-stream`: a stream, though none was asked for.
+    EventStream,
+    /// `html`: text that starts as a web page does.
+    Html,
+    /// `xml`: text that starts with an XML declaration.
+    Xml,
+    /// `json-text`: text that starts like JSON, served as another type, and
+    /// does not parse.
+    JsonText,
+    /// `not-json`: served as JSON and does not parse.
+    NotJson,
+    /// `json-not-message`: JSON that is not a Message.
+    JsonNotMessage,
+    /// `other-text`: any other text.
+    OtherText,
+    /// `other`: anything else.
+    Other,
+    /// A kind not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl ApiErrorBodyKind {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Empty => "empty",
+            Self::EventStream => "event-stream",
+            Self::Html => "html",
+            Self::Xml => "xml",
+            Self::JsonText => "json-text",
+            Self::NotJson => "not-json",
+            Self::JsonNotMessage => "json-not-message",
+            Self::OtherText => "other-text",
+            Self::Other => "other",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for ApiErrorBodyKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for ApiErrorBodyKind {
+    fn from(s: &str) -> Self {
+        match s {
+            "empty" => Self::Empty,
+            "event-stream" => Self::EventStream,
+            "html" => Self::Html,
+            "xml" => Self::Xml,
+            "json-text" => Self::JsonText,
+            "not-json" => Self::NotJson,
+            "json-not-message" => Self::JsonNotMessage,
+            "other-text" => Self::OtherText,
+            "other" => Self::Other,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for ApiErrorBodyKind {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ApiErrorBodyKind {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// How to word an account hold on error `verification_required`

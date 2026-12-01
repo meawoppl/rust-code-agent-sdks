@@ -870,6 +870,19 @@ pub struct ResultMessage {
     /// before 2.1.325.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invalid_config_file: Option<InvalidConfigFile>,
+
+    /// On the zeroed result of a resume that Claude Desktop's Code Mode
+    /// refused: why, as a closed value whose set upstream does not publish,
+    /// so it stays a string. Marked `@internal` upstream (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_mode_refusal: Option<String>,
+
+    /// When the process wrote this frame; see
+    /// [`SystemMessage::written_at`](crate::SystemMessage::written_at). On a
+    /// result held back while background work finishes, when it was
+    /// released (CLI 2.1.333+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_at: Option<String>,
 }
 
 /// [`ResultMessage::message_undelivered`]: why a `claude --cloud` client
