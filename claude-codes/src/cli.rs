@@ -401,6 +401,7 @@ pub struct ClaudeCliBuilder {
     prompt: Option<String>,
     debug: Option<String>,
     verbose: bool,
+    include_partial_messages: bool,
     dangerously_skip_permissions: bool,
     allowed_tools: Vec<String>,
     disallowed_tools: Vec<String>,
@@ -443,6 +444,7 @@ impl ClaudeCliBuilder {
             prompt: None,
             debug: None,
             verbose: false,
+            include_partial_messages: false,
             dangerously_skip_permissions: false,
             allowed_tools: Vec::new(),
             disallowed_tools: Vec::new(),
@@ -495,6 +497,15 @@ impl ClaudeCliBuilder {
     /// Enable verbose mode
     pub fn verbose(mut self, verbose: bool) -> Self {
         self.verbose = verbose;
+        self
+    }
+
+    /// Stream partial messages (`--include-partial-messages`): the CLI then
+    /// emits `stream_event` frames ([`StreamEvent`](crate::io::StreamEvent))
+    /// as the model writes, alongside the complete `assistant` frames. Fold
+    /// them with [`StreamAssembler`](crate::io::StreamAssembler).
+    pub fn include_partial_messages(mut self, include: bool) -> Self {
+        self.include_partial_messages = include;
         self
     }
 
@@ -731,6 +742,10 @@ impl ClaudeCliBuilder {
             if !debug.is_empty() {
                 args.push(debug.clone());
             }
+        }
+
+        if self.include_partial_messages {
+            args.push("--include-partial-messages".to_string());
         }
 
         if self.dangerously_skip_permissions {
@@ -993,6 +1008,16 @@ mod tests {
         assert!(args.contains(&"sonnet".to_string()));
         assert!(args.contains(&"--fallback-model".to_string()));
         assert!(args.contains(&"opus".to_string()));
+    }
+
+    #[test]
+    fn test_include_partial_messages() {
+        let flag = "--include-partial-messages".to_string();
+        assert!(ClaudeCliBuilder::new()
+            .include_partial_messages(true)
+            .build_args()
+            .contains(&flag));
+        assert!(!ClaudeCliBuilder::new().build_args().contains(&flag));
     }
 
     #[test]
