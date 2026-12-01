@@ -34,6 +34,8 @@ fn frames(name: &str) -> Vec<(Value, ClaudeOutput)> {
         .collect()
 }
 
+/// Every captured stream event and delta parses as a typed variant (never
+/// `Unknown`) and re-serializes to exactly the original JSON.
 #[test]
 fn every_stream_event_is_typed_and_round_trips() {
     for name in CAPTURES {
@@ -62,6 +64,8 @@ fn every_stream_event_is_typed_and_round_trips() {
     }
 }
 
+/// Unknown event or delta types, and known types in an unexpected shape,
+/// parse as `Unknown` holding the raw JSON instead of failing.
 #[test]
 fn unknown_and_malformed_events_fall_back_to_raw() {
     for raw in [
@@ -89,6 +93,9 @@ fn live_text(content: &LiveContent) -> Option<String> {
     }
 }
 
+/// Replaying each capture, the live block the assembler built from deltas
+/// equals the block in the CLI's `assistant` frame that finalizes it, and
+/// nothing is left live after the turn's `result`.
 #[test]
 fn assembler_rebuilds_each_block_its_assistant_frame_carries() {
     let mut checked = 0;
@@ -141,6 +148,8 @@ fn assembler_rebuilds_each_block_its_assistant_frame_carries() {
     assert!(checked >= 10, "only {checked} blocks compared");
 }
 
+/// In the CLI's default `thinking.display: "updates"` mode a live thinking
+/// block has no text, and its token estimate is the sum of its deltas'.
 #[test]
 fn thinking_updates_mode_streams_no_text() {
     let mut asm = StreamAssembler::new();
@@ -173,6 +182,8 @@ fn thinking_updates_mode_streams_no_text() {
     assert!(saw_thinking);
 }
 
+/// `estimated_tokens` from successive thinking deltas add up on the live
+/// thinking block.
 #[test]
 fn thinking_estimates_accumulate() {
     let frame = |event: &str| -> ClaudeOutput {
@@ -209,6 +220,8 @@ fn thinking_estimates_accumulate() {
     ));
 }
 
+/// An interrupted stream's CLI-made `message_stop` drops the blocks its
+/// `abandoned_blocks` names, and the turn ends with nothing live.
 #[test]
 fn interrupt_drops_abandoned_blocks() {
     let mut asm = StreamAssembler::new();
@@ -232,6 +245,7 @@ fn interrupt_drops_abandoned_blocks() {
     assert!(asm.is_empty());
 }
 
+/// A long reply's live text block updates many times and only ever grows.
 #[test]
 fn live_text_grows_while_streaming() {
     let mut asm = StreamAssembler::new();
