@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.16] - 2026-12-02
+
+### Changed
+
+- Re-pinned the tested Codex CLI to 0.173.0. Its `generate-json-schema`
+  output is a strict subset of the tracked `openai/codex@main` snapshot (no
+  release-only definitions or properties; main only adds optional fields such
+  as `PromptWellbeingResult`, `AccountVoiceOption`,
+  `ListMcpServerStatusParams.connectorId`,
+  `McpServerStatusUpdatedNotification.durationMs` and
+  `ConfiguredHookHandler.additionalContextLimit`), so no type changes were
+  needed. The bundled `models.json` at `rust-v0.173.0` lists 14 slugs, all
+  already modeled in `CodexModel`.
+
 ## [0.169.15] - 2026-11-28
 
 ### Added
