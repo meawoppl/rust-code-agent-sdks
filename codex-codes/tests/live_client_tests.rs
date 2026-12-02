@@ -656,6 +656,7 @@ async fn test_typed_message_audit_strict() {
                     Notification::ProcessOutputDelta(_) => "ProcessOutputDelta",
                     Notification::ServerRequestResolved(_) => "ServerRequestResolved",
                     Notification::ThreadSearchPartial(_) => "ThreadSearchPartial",
+                    Notification::ThreadSampleTextDelta(_) => "ThreadSampleTextDelta",
                     Notification::ContextCompacted(_) => "ContextCompacted",
                     Notification::ThreadGoalUpdated(_) => "ThreadGoalUpdated",
                     Notification::ThreadEnvironmentConnected(_) => "ThreadEnvironmentConnected",

@@ -3160,12 +3160,16 @@ pub struct AccountSecuritySetupAction {
     pub url: String,
 }
 
-/// Usage-read capabilities of the requesting client, never inferred from its
-/// experiment arm. Both flags are omitted from the wire when `false`, so the
-/// default value serializes as `{}`.
+/// Provider selection and client capabilities for an account rate-limit read.
+/// `threadId` and both flags are omitted from the wire when unset/`false`, so
+/// the default value serializes as `{}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GetAccountRateLimitsParams {
+    /// Use the loaded thread's provider for this account-wide read. Omit for
+    /// the default provider.
+    #[serde(rename = "threadId", default, skip_serializing_if = "Option::is_none")]
+    pub thread_id: Option<String>,
     /// Skip the separate reset-credit detail lookup for background usage
     /// polls. The usage response still includes the available count;
     /// omitted/false preserves detailed reads.
@@ -8183,14 +8187,31 @@ pub enum SortDirection {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct SpendControlLimitSnapshot {
+    /// Decimal amount, or `"unlimited"` when the provider has no spend cap.
     #[serde(default)]
     pub limit: String,
+    /// For an unlimited cap this is 100 for compatibility. Ignore it for
+    /// display and warnings.
     #[serde(rename = "remainingPercent", default)]
     pub remaining_percent: i64,
     #[serde(rename = "resetsAt", default)]
     pub resets_at: i64,
+    /// Unit of `used` and any numeric `limit`. Older servers omit this for
+    /// credits.
+    #[serde(default)]
+    pub unit: SpendControlUnit,
     #[serde(default)]
     pub used: String,
+}
+
+/// Unit of a [`SpendControlLimitSnapshot`] amount.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub enum SpendControlUnit {
+    #[default]
+    #[serde(rename = "credit")]
+    Credit,
+    #[serde(rename = "usd")]
+    Usd,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -10053,6 +10074,18 @@ pub struct ThreadSearchPartialNotification {
     pub request_id: RequestId,
     #[serde(default)]
     pub data: Vec<ThreadSearchResult>,
+}
+
+/// Provisional assistant text streamed for an in-flight `thread/sample`
+/// request. The final RPC response determines whether the sample is usable.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThreadSampleTextDeltaNotification {
+    /// The ID of the `thread/sample` request on this connection.
+    #[serde(rename = "requestId")]
+    pub request_id: RequestId,
+    /// Provisional text.
+    pub delta: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `Notification::ThreadSampleTextDelta` (`thread/sample/textDelta`,
+  experimental) with `ThreadSampleTextDeltaNotification { request_id, delta }`:
+  provisional assistant text streamed for an in-flight `thread/sample`
+  request. The final RPC response decides whether the sample is usable
+  (openai/codex#65167).
+- `GetAccountRateLimitsParams.thread_id` (`threadId`, optional): read rate
+  limits through a loaded thread's provider instead of the default provider.
+- `SpendControlLimitSnapshot.unit` with the new `SpendControlUnit` enum
+  (`credit` | `usd`, defaulting to `credit` for older servers that omit it).
+  `limit` may now be `"unlimited"` (openai/codex#65193).
+
+### Changed
+
+- `GetAccountRateLimitsParams` struct literals now need `thread_id`.
+
 ## [0.169.16] - 2026-12-02
 
 ### Changed
