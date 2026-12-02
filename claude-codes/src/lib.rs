@@ -78,7 +78,7 @@
 //! ⚠️ **Important**: The Claude CLI protocol is unstable and evolving. This crate
 //! automatically checks your Claude CLI version and warns if it's newer than tested.
 //!
-//! Current tested version: **2.1.333**
+//! Current tested version: **2.1.334**
 //!
 //! Report compatibility issues at: <https://github.com/meawoppl/rust-claude-codes/pulls>
 //!
@@ -174,10 +174,11 @@ pub use io::{
     ContextMcpTool, ContextMemoryFile, ContextOverLimit, ContextSkill, ContextUsage,
     ControlRequestProgressMessage, CyberVerificationStatus, DevIntentKind, DevIntentMessage,
     DevIntentTrigger, ElicitationCompleteMessage, FailedPersistedFile, FeedbackDraftQueuedMessage,
-    FileAttachmentsMissingMessage, FilesPersistedMessage, HandbackReport, HeldPeerMessagePreview,
-    HookNoVerdict, HookProgressMessage, HookResponseMessage, HookStartedMessage, HostDroppedEnv,
-    InformationalMessage, InheritedAsksSettledMessage, InitMessage, InitPermissionMode,
-    InstructionSizeWarningMessage, KnownSystemEvent, LateAllowNotRunMessage, LateAllowNotRunReason,
+    FileAttachmentsMissingMessage, FileRefusal, FileRefusalReason, FilesPersistedMessage,
+    HandbackReport, HeldPeerMessagePreview, HookNoVerdict, HookProgressMessage,
+    HookResponseMessage, HookStartedMessage, HostDroppedEnv, InformationalMessage,
+    InheritedAsksSettledMessage, InitMessage, InitPermissionMode, InstructionSizeWarningMessage,
+    KnownSystemEvent, LateAllowNotRunMessage, LateAllowNotRunReason, LocalCommandForm,
     LocalCommandOutcome, LocalCommandOutcomeKind, LocalCommandOutputMessage, LocalCommandRun,
     LostSessionWrite, McpConfigScope, McpMeta, McpServerConfigRef, McpServerError, McpTaskTimes,
     MemoryPaths, MemoryRecallItem, MemoryRecallMessage, MessageOrigin, MessageRole, MirrorErrorKey,
@@ -187,23 +188,24 @@ pub use io::{
     PeerMessageHoldOutcome, PeerMessageHoldState, PeerMessageLane, PeerSessionClass,
     PerTurnEffortChangedMessage, PermissionCheckStatus, PermissionCheckStatusMessage,
     PermissionDecisionOutcome, PermissionDecisionReasonType, PermissionDeniedMessage,
-    PermissionDeniedReasonCode, PersistedFile, PluginApproval, PluginDiagnostic, PluginInfo,
-    PluginInstallMessage, PluginManagedLock, PluginPrompt, PreservedMessages, PreservedSegment,
-    PromptSubmitOutcome, PromptSubmitOutcomeKind, RefusalFallbackScope, RemedyBlocker,
-    RemedyFeature, RemedyFeatureCause, RemedyLoginProvider, RemedyPolicyKind, SandboxEnabled,
-    SavedConnectorFile, ServedRefusalNotice, SessionTitleChangedMessage, SessionWriteErrorCode,
-    SessionWritesLostMessage, ShellCwdMessage, StatusMessage, StatusMessageStatus, StopReason,
-    SummarizeMetadata, SystemMessage, SystemSubtype, TaskEndReason, TaskHandback, TaskListStatus,
-    TaskListStatusesMessage, TaskNotificationMessage, TaskPatch, TaskProgressMessage,
-    TaskReviewWarning, TaskReviewWarningKind, TaskStartedMessage, TaskStatus, TaskType,
-    TaskUpdatedMessage, TaskUsage, ThinkingTokensMessage, ToolCallEnded, ToolPermissionDecision,
-    ToolResultMeta, ToolResultRemedy, ToolResultRemedyKind, ToolUseMeta,
-    TurnHandoffAvailableMessage, TurnPreemptedMessage, UiFocusMessage, UiInvalidateMessage,
-    UiInvalidatedInstance, UiLogMessage, UiNotifyCancelMessage, UiNotifyMessage, UiPane,
-    UiPanesMessage, UiPlacedMessage, UiPlacedRow, UiScrollMessage, UiSiteComponent,
-    UiStatusMessage, UiToastMessage, UsageReport, UsageReportExtraUsage, UsageReportLimit,
-    UsageReportRateLimits, UsageReportScope, UsageReportScopeLabel, VcsMutationKind,
-    VcsStateChangedMessage, ViewMode, WorkerShuttingDownMessage,
+    PermissionDeniedReasonCode, PersistedFile, PlanFileLocation, PluginApproval, PluginDiagnostic,
+    PluginInfo, PluginInstallMessage, PluginManagedLock, PluginPrompt, PreservedMessages,
+    PreservedSegment, PromptSubmitOutcome, PromptSubmitOutcomeKind, RefusalFallbackScope,
+    RemedyBlocker, RemedyCheckFailure, RemedyFeature, RemedyFeatureCause, RemedyLoginProvider,
+    RemedyPolicyKind, RemedyRemovalRisk, RemedySignIn, SandboxEnabled, SavedConnectorFile,
+    ServedRefusalNotice, SessionTitleChangedMessage, SessionWriteErrorCode,
+    SessionWritesLostMessage, ShellCwdMessage, ShellLineEnd, StatusMessage, StatusMessageStatus,
+    StopReason, SummarizeMetadata, SystemMessage, SystemSubtype, TaskEndReason, TaskHandback,
+    TaskListStatus, TaskListStatusesMessage, TaskNotificationMessage, TaskPatch,
+    TaskProgressMessage, TaskReviewWarning, TaskReviewWarningKind, TaskStartedMessage, TaskStatus,
+    TaskType, TaskUpdatedMessage, TaskUsage, ThinkingTokensMessage, ToolCallEnded,
+    ToolPermissionDecision, ToolRefusedBy, ToolResultMeta, ToolResultRemedy, ToolResultRemedyKind,
+    ToolUseMeta, TurnHandoffAvailableMessage, TurnPreemptedMessage, UiFocusMessage,
+    UiInvalidateMessage, UiInvalidatedInstance, UiLogMessage, UiNotifyCancelMessage,
+    UiNotifyMessage, UiPane, UiPanesMessage, UiPlacedMessage, UiPlacedRow, UiScrollMessage,
+    UiSiteComponent, UiStatusMessage, UiToastMessage, UsageReport, UsageReportExtraUsage,
+    UsageReportLimit, UsageReportRateLimits, UsageReportScope, UsageReportScopeLabel,
+    VcsMutationKind, VcsStateChangedMessage, ViewMode, WakeupPrompt, WorkerShuttingDownMessage,
 };
 
 // Additional top-level output message wrappers
