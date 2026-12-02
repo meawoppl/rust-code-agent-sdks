@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.18] - 2026-12-02
+
+### Changed
+
+- Refreshed the schema snapshots for openai/codex#65236: when
+  `approvalsReviewer` is unset, eligible OpenAI sessions (OpenAI provider,
+  `guardian_approval` enabled, workspace-write permissions, `on-request` or
+  `granular` approval policy) now default to `auto_review` instead of `user`.
+  This is a description-only schema change with no wire or type changes.
+  `ApprovalsReviewer` now carries a doc comment that describes the new default.
+  Upstream has shipped this only in `rust-v0.175.0-alpha.*`; the tested CLI
+  stays at 0.173.0. The `models.json` catalog at openai/codex@1396b2e lists 14
+  slugs, all already modeled in `CodexModel`.
+
 ## [0.169.17] - 2026-12-02
 
 ### Added

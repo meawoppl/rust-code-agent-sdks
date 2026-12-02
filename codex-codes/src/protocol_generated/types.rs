@@ -490,6 +490,13 @@ pub struct ApplyPatchApprovalResponse {
     pub decision: ReviewDecision,
 }
 
+/// Who approval requests (sandbox escapes, blocked network access, MCP
+/// approval prompts, ARC escalations) are routed to for review.
+///
+/// When unset, eligible OpenAI sessions default to `auto_review`; other
+/// sessions default to `user`. `user` requests manual review. `auto_review`
+/// uses a prompted subagent that applies a risk-based decision framework.
+/// The legacy `guardian_subagent` value is accepted for compatibility.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum ApprovalsReviewer {
     #[serde(rename = "user")]
