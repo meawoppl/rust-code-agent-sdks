@@ -285,6 +285,16 @@ pub struct CommandLifecycleMessage {
     /// such frame (CLI 2.1.307+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scheduled_for: Option<f64>,
+    /// Only on `cancelled`, and only `true`: as the frame is written no turn
+    /// is under way and nothing that would start one is queued or held, so
+    /// no result frame is owed. It does not cover a message the CLI has not
+    /// read yet, or what the CLI starts by itself (background work, a task's
+    /// report). Absence does not promise a result; do not rely on it for an
+    /// interrupt with `cancel_queued`. Advertised by the `lifecycle_idle_v1`
+    /// capability on `system/init`. Marked `@internal` upstream
+    /// (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle: Option<bool>,
     pub uuid: String,
     pub session_id: String,
     /// When the process wrote this frame; see

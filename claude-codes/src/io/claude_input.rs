@@ -91,6 +91,9 @@ impl ClaudeInput {
             tool_states: None,
             plugin_prompt: None,
             retracted_message_uuids: None,
+            result_ends_in_waiting_note: None,
+            wakeup_source: None,
+            wakeup_prompt: None,
         })
     }
 
@@ -144,6 +147,9 @@ impl ClaudeInput {
             tool_states: None,
             plugin_prompt: None,
             retracted_message_uuids: None,
+            result_ends_in_waiting_note: None,
+            wakeup_source: None,
+            wakeup_prompt: None,
         })
     }
 

@@ -786,6 +786,222 @@ pub struct ToolResultMeta {
         deserialize_with = "deserialize_lenient_option"
     )]
     pub input_changed: Option<bool>,
+    /// What refused the call with nobody asked. Absent for a person's or a
+    /// host's answer to a question, for other checks, where another machine
+    /// or a cloud environment refused, and from older builds. Worked out
+    /// from what is stored with the message, so older sessions carry it too
+    /// (there `rule` is any refusal that names a rule). It does not say that
+    /// nothing ran. A malformed value reads as absent; treat
+    /// [`ToolRefusedBy::Unknown`] as absent. Marked `@internal` upstream
+    /// (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub refused_by: Option<ToolRefusedBy>,
+    /// Why Read, Edit, Write, NotebookEdit, Grep or Glob refused the call,
+    /// for the host to word; the `tool_result` text can say more. Stored with
+    /// the message (history, resumed sessions and subagents carry it).
+    /// Absent for other failures, where a hook changed the input of a call
+    /// refused before it ran, where a plugin or a managed hook rewrote the
+    /// result, for a call that ran in a cloud container, on another machine
+    /// or inside a script, and from older builds. A malformed value reads as
+    /// absent. Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub file_refusal: Option<FileRefusal>,
+    /// `true` says the call did not run because its input was not JSON, or
+    /// a parameter was missing, unknown, of another type, or outside its
+    /// list or range, and the `tool_result` text says only that. Stored and
+    /// sent as [`file_refusal`](Self::file_refusal) is. Absent where a
+    /// check of the tool's own refused a value, where the text says the tool
+    /// was not loaded or has advice of the tool's own, where a hook changed
+    /// the input or a plugin rewrote the result, and from older builds. A
+    /// malformed value reads as absent. Marked `@internal` upstream
+    /// (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub input_invalid: Option<bool>,
+    /// The ids of the files the user's linked computer says it uploaded to
+    /// claude.ai's file store as it ran the call, whether or not Claude then
+    /// sends them: at most 64, unchecked against the store. Absent on a
+    /// message read from a session file or taken from another frame; its
+    /// absence does not say nothing was uploaded. A malformed value reads as
+    /// absent. Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub uploaded_files: Option<Vec<String>>,
+}
+
+/// [`ToolResultMeta::refused_by`] — what refused a tool call with nobody
+/// asked (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ToolRefusedBy {
+    /// A deny rule, for the whole call or for a part of a command.
+    Rule,
+    /// A hook (a host's callback hook too) or a plugin's check, also one
+    /// that did not finish or whose change to the call was refused.
+    Hook,
+    /// Auto mode's check, with a verdict or without one.
+    AutoMode,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl ToolRefusedBy {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Rule => "rule",
+            Self::Hook => "hook",
+            Self::AutoMode => "auto_mode",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for ToolRefusedBy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for ToolRefusedBy {
+    fn from(s: &str) -> Self {
+        match s {
+            "rule" => Self::Rule,
+            "hook" => Self::Hook,
+            "auto_mode" => Self::AutoMode,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for ToolRefusedBy {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolRefusedBy {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
+}
+
+/// [`ToolResultMeta::file_refusal`] — why a file tool refused the call, for
+/// the host to word (CLI 2.1.334+).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FileRefusal {
+    /// The cause; treat [`FileRefusalReason::Unknown`] as absent.
+    pub reason: FileRefusalReason,
+    /// With `text_repeated`: how often the file holds the text to replace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub matches: Option<u64>,
+    /// With `too_large`: the file's size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+    /// Can come with `file_not_found`, `folder_not_found` and
+    /// `path_not_found`: the name or path the text offers in place of the
+    /// missing one. Absent where the text points to another machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggestion: Option<String>,
+}
+
+/// [`FileRefusal::reason`] (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum FileRefusalReason {
+    /// `changed_since_read`.
+    ChangedSinceRead,
+    /// `not_read`.
+    NotRead,
+    /// `text_not_found`.
+    TextNotFound,
+    /// `text_repeated`; see [`FileRefusal::matches`].
+    TextRepeated,
+    /// `no_change`.
+    NoChange,
+    /// `file_not_found`; see [`FileRefusal::suggestion`].
+    FileNotFound,
+    /// `folder_not_found`; see [`FileRefusal::suggestion`].
+    FolderNotFound,
+    /// `path_not_found`; see [`FileRefusal::suggestion`].
+    PathNotFound,
+    /// `too_large`; see [`FileRefusal::bytes`].
+    TooLarge,
+    /// `part_too_large`.
+    PartTooLarge,
+    /// `is_folder`.
+    IsFolder,
+    /// A reason not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl FileRefusalReason {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::ChangedSinceRead => "changed_since_read",
+            Self::NotRead => "not_read",
+            Self::TextNotFound => "text_not_found",
+            Self::TextRepeated => "text_repeated",
+            Self::NoChange => "no_change",
+            Self::FileNotFound => "file_not_found",
+            Self::FolderNotFound => "folder_not_found",
+            Self::PathNotFound => "path_not_found",
+            Self::TooLarge => "too_large",
+            Self::PartTooLarge => "part_too_large",
+            Self::IsFolder => "is_folder",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for FileRefusalReason {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for FileRefusalReason {
+    fn from(s: &str) -> Self {
+        match s {
+            "changed_since_read" => Self::ChangedSinceRead,
+            "not_read" => Self::NotRead,
+            "text_not_found" => Self::TextNotFound,
+            "text_repeated" => Self::TextRepeated,
+            "no_change" => Self::NoChange,
+            "file_not_found" => Self::FileNotFound,
+            "folder_not_found" => Self::FolderNotFound,
+            "path_not_found" => Self::PathNotFound,
+            "too_large" => Self::TooLarge,
+            "part_too_large" => Self::PartTooLarge,
+            "is_folder" => Self::IsFolder,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for FileRefusalReason {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FileRefusalReason {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// Deserializes a field upstream declares with `.catch(true)`: absent or
@@ -1196,6 +1412,232 @@ pub struct ToolResultRemedy {
     /// where the result text says it to the person (CLI 2.1.332+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocker: Option<RemedyBlocker>,
+    /// `mcp_needs_auth`: set where this call's failure left its server
+    /// waiting for the person. A malformed value reads as absent
+    /// (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub sign_in: Option<RemedySignIn>,
+    /// `allow_rule`: the tool the rule would name, which can differ from
+    /// the tool that was called. Beside
+    /// [`ToolResultMeta::rewritten_by_plugin`] the text may have lost the
+    /// name, so do not show it there (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    /// `check_failed`: why the check gave no verdict, for the host to word.
+    /// A malformed value reads as absent (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub check_failure: Option<RemedyCheckFailure>,
+    /// `removal_refused`: what the check found, for the host to word. A
+    /// malformed value reads as absent (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub removal_risk: Option<RemedyRemovalRisk>,
+    /// `advice_to_claude`: `true` when a shell tool refused a command that
+    /// starts with a long sleep, and no part of it ran. Absent where a
+    /// plugin changed the call (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub long_sleep: Option<bool>,
+}
+
+/// [`ToolResultRemedy::sign_in`] — what an `mcp_needs_auth` result text
+/// says (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum RemedySignIn {
+    /// The result text is the advice to sign in again and nothing else, so
+    /// a host can word it, unless `rewritten_by_plugin` is set.
+    Only,
+    /// The text says more, such as a missing scope.
+    AndMore,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl RemedySignIn {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Only => "only",
+            Self::AndMore => "and_more",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for RemedySignIn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for RemedySignIn {
+    fn from(s: &str) -> Self {
+        match s {
+            "only" => Self::Only,
+            "and_more" => Self::AndMore,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for RemedySignIn {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for RemedySignIn {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
+}
+
+/// [`ToolResultRemedy::check_failure`] — why auto mode's check gave no
+/// verdict on a `check_failed` remedy (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum RemedyCheckFailure {
+    /// `timed_out`.
+    TimedOut,
+    /// `rate_limited`.
+    RateLimited,
+    /// `overloaded`.
+    Overloaded,
+    /// `server_error`.
+    ServerError,
+    /// `connection_failed`.
+    ConnectionFailed,
+    /// `response_ended`.
+    ResponseEnded,
+    /// `other`.
+    Other,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl RemedyCheckFailure {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::TimedOut => "timed_out",
+            Self::RateLimited => "rate_limited",
+            Self::Overloaded => "overloaded",
+            Self::ServerError => "server_error",
+            Self::ConnectionFailed => "connection_failed",
+            Self::ResponseEnded => "response_ended",
+            Self::Other => "other",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for RemedyCheckFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for RemedyCheckFailure {
+    fn from(s: &str) -> Self {
+        match s {
+            "timed_out" => Self::TimedOut,
+            "rate_limited" => Self::RateLimited,
+            "overloaded" => Self::Overloaded,
+            "server_error" => Self::ServerError,
+            "connection_failed" => Self::ConnectionFailed,
+            "response_ended" => Self::ResponseEnded,
+            "other" => Self::Other,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for RemedyCheckFailure {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for RemedyCheckFailure {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
+}
+
+/// [`ToolResultRemedy::removal_risk`] — what the built-in removal check
+/// found on a `removal_refused` remedy (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum RemedyRemovalRisk {
+    /// `top_folder`.
+    TopFolder,
+    /// `working_folder`.
+    WorkingFolder,
+    /// `variable_target`.
+    VariableTarget,
+    /// `command_output`.
+    CommandOutput,
+    /// `unknown_target`.
+    UnknownTarget,
+    /// `unread_command`.
+    UnreadCommand,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl RemedyRemovalRisk {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::TopFolder => "top_folder",
+            Self::WorkingFolder => "working_folder",
+            Self::VariableTarget => "variable_target",
+            Self::CommandOutput => "command_output",
+            Self::UnknownTarget => "unknown_target",
+            Self::UnreadCommand => "unread_command",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for RemedyRemovalRisk {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for RemedyRemovalRisk {
+    fn from(s: &str) -> Self {
+        match s {
+            "top_folder" => Self::TopFolder,
+            "working_folder" => Self::WorkingFolder,
+            "variable_target" => Self::VariableTarget,
+            "command_output" => Self::CommandOutput,
+            "unknown_target" => Self::UnknownTarget,
+            "unread_command" => Self::UnreadCommand,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for RemedyRemovalRisk {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for RemedyRemovalRisk {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// What stands in the way of a `needs_person` remedy
@@ -1312,6 +1754,18 @@ pub enum ToolResultRemedyKind {
     /// The error tells the model what to do next and usually asks nothing
     /// of the person (CLI 2.1.332+).
     AdviceToClaude,
+    /// Auto mode blocked the call, and the result text tells the model the
+    /// person can add an allow rule; see [`ToolResultRemedy::tool`]
+    /// (CLI 2.1.334+).
+    AllowRule,
+    /// Auto mode's check gave no verdict for a cause that passes, and the
+    /// result text tells the model only to try the same call again; see
+    /// [`ToolResultRemedy::check_failure`] (CLI 2.1.334+).
+    CheckFailed,
+    /// The built-in check on removals refused the command and no person
+    /// approved it; most of the result text is orders for the model. See
+    /// [`ToolResultRemedy::removal_risk`] (CLI 2.1.334+).
+    RemovalRefused,
     /// A remedy kind not yet known to this version of the crate.
     Unknown(String),
 }
@@ -1336,6 +1790,9 @@ impl ToolResultRemedyKind {
             Self::ContainerLimit => "container_limit",
             Self::NeedsPerson => "needs_person",
             Self::AdviceToClaude => "advice_to_claude",
+            Self::AllowRule => "allow_rule",
+            Self::CheckFailed => "check_failed",
+            Self::RemovalRefused => "removal_refused",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -1367,6 +1824,9 @@ impl From<&str> for ToolResultRemedyKind {
             "container_limit" => Self::ContainerLimit,
             "needs_person" => Self::NeedsPerson,
             "advice_to_claude" => Self::AdviceToClaude,
+            "allow_rule" => Self::AllowRule,
+            "check_failed" => Self::CheckFailed,
+            "removal_refused" => Self::RemovalRefused,
             other => Self::Unknown(other.to_string()),
         }
     }
@@ -1804,6 +2264,48 @@ pub struct UserMessage {
     /// from older CLIs. Marked `@internal` upstream (CLI 2.1.323+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retracted_message_uuids: Option<Vec<String>>,
+    /// Output only, and to be read only on a message the CLI wrote (on a
+    /// session event, only where its `source` is `worker`). On a subagent's
+    /// completion notice (`origin.kind` `task-notification`): `true` when
+    /// the last line of its `<result>`, ignoring trailing whitespace, is
+    /// Claude Code's own note that the subagent has not reported yet, as
+    /// [`TaskNotificationMessage::summary_ends_in_waiting_note`] says of the
+    /// event's summary. Absence says nothing of the text (a hook may have
+    /// rewritten the notice, it may have been joined to others, or the build
+    /// is older). Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        default,
+        rename = "resultEndsInWaitingNote",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub result_ends_in_waiting_note: Option<bool>,
+    /// Output only, on a replayed user echo (`isReplay`) the CLI wrote: the
+    /// echo starts the turn of a `/` command that the session's own
+    /// scheduler ran, with the values of
+    /// [`CommandLifecycleMessage::wakeup_source`](crate::io::CommandLifecycleMessage::wakeup_source),
+    /// so a host can say nobody typed it. Other echoes, a stored session's
+    /// other rows, the terminal's Remote Control mirror and older CLIs leave
+    /// it out, so absence proves nothing. Marked `@internal` upstream
+    /// (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wakeup_source: Option<super::claude_output::CommandWakeupSource>,
+    /// Output only, beside [`wakeup_source`](Self::wakeup_source) and under
+    /// its rules: on the synthetic echo (empty content) that starts the turn
+    /// of a scheduled task's plain prompt, written only to the VS Code panel.
+    /// Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wakeup_prompt: Option<WakeupPrompt>,
+}
+
+/// [`UserMessage::wakeup_prompt`]: the scheduled prompt a synthetic echo
+/// stands for (CLI 2.1.334+).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct WakeupPrompt {
+    /// The prompt as the conversation holds it, which the model, a plugin or
+    /// a file may have written. Left out where the prompt also holds words
+    /// Claude Code wrote for the model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
 }
 
 /// [`UserMessage::plugin_prompt`]: what a host can show for a message a
@@ -3176,10 +3678,11 @@ pub struct CommandInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aliases: Option<Vec<String>>,
     /// True when the command is Claude Code's own; absent for a command
-    /// defined by a user, project, plugin or MCP server. Rows can share a
-    /// name: when a marked row carries it, `/name` runs that one, and an
-    /// unmarked row is the one `/name` runs only when no marked row shares
-    /// its name (CLI 2.1.278+).
+    /// defined by a user, project, plugin or MCP server (CLI 2.1.278+). On
+    /// CLI 2.1.334+ no two rows of a `commands` list share a name; the
+    /// `skills` rows of `reload_skills` can, and there a row is marked only
+    /// when `/name` runs Claude Code's own command. An older CLI can list a
+    /// name twice: `/name` then runs the marked row, if there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub builtin: Option<bool>,
     /// True when Claude Code has a command of its own by this row's name and
@@ -3194,6 +3697,27 @@ pub struct CommandInfo {
         skip_serializing_if = "Option::is_none"
     )]
     pub host_line_runs_own: Option<bool>,
+    /// What the terminal shows a person in place of `description`, for a
+    /// skill that ships with Claude Code and whose `description` is written
+    /// for the model. Absent for every other command and over a remote
+    /// transport. Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        rename = "menuDescription",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub menu_description: Option<String>,
+    /// The source in parentheses Claude Code put at the end of
+    /// `description` and `menuDescription`, with the space before it, such
+    /// as `" (project)"`, for a host that cuts the text and keeps the source
+    /// in view. Absent where Claude Code put none and over a remote
+    /// transport. Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        rename = "descriptionEnding",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub description_ending: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -3299,6 +3823,14 @@ pub enum PermissionDeniedReasonCode {
     OutsideReadsBlocked,
     /// `/pause-memory` has memory paused.
     MemoryPaused,
+    /// `call_got_no_result` — listed by the upstream type but sent on
+    /// `can_use_tool` only, never on `system/permission_denied`
+    /// (CLI 2.1.334+).
+    CallGotNoResult,
+    /// Claude Desktop's one-time prompt before the first Workflow tool call
+    /// refused the call with the hook's reason kept; a refusal that replaces
+    /// the reason has no code.
+    WorkflowFirstRun,
     /// Auto mode's safety check does not run for this session, so calls
     /// that need it are refused. Another permission mode can run such a
     /// call unless only the check may allow the tool; the check can come
@@ -3325,6 +3857,8 @@ impl PermissionDeniedReasonCode {
             Self::ClassifierTranscriptTooLong => "classifier_transcript_too_long",
             Self::OutsideReadsBlocked => "outside_reads_blocked",
             Self::MemoryPaused => "memory_paused",
+            Self::CallGotNoResult => "call_got_no_result",
+            Self::WorkflowFirstRun => "workflow_first_run",
             Self::AutoModeNoCheckInSession => "auto_mode_no_check_in_session",
             Self::AutoModeStopNoCheckInSession => "auto_mode_stop_no_check_in_session",
             Self::AutoModeStopNoResultForCalls => "auto_mode_stop_no_result_for_calls",
@@ -3346,6 +3880,8 @@ impl From<&str> for PermissionDeniedReasonCode {
             "classifier_transcript_too_long" => Self::ClassifierTranscriptTooLong,
             "outside_reads_blocked" => Self::OutsideReadsBlocked,
             "memory_paused" => Self::MemoryPaused,
+            "call_got_no_result" => Self::CallGotNoResult,
+            "workflow_first_run" => Self::WorkflowFirstRun,
             "auto_mode_no_check_in_session" => Self::AutoModeNoCheckInSession,
             "auto_mode_stop_no_check_in_session" => Self::AutoModeStopNoCheckInSession,
             "auto_mode_stop_no_result_for_calls" => Self::AutoModeStopNoResultForCalls,
@@ -4796,6 +5332,25 @@ pub struct TaskNotificationMessage {
     /// Marked `@internal` upstream (CLI 2.1.333+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_on_agents: Option<bool>,
+    /// `true` when the last line of `summary`, ignoring trailing whitespace,
+    /// is Claude Code's own note that the subagent has not reported yet: it
+    /// waits on its own background work. A host can show the task as still
+    /// waiting, and the text without that line. Each notification's mark
+    /// applies only to its own summary; a stop of the waiting task can come
+    /// as `task_updated` alone. Never beside
+    /// [`waiting_on_agents`](Self::waiting_on_agents). Absent when the
+    /// summary does not end in the note, or from older builds. Marked
+    /// `@internal` upstream (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary_ends_in_waiting_note: Option<bool>,
+    /// How long a shell task's command ran, in ms: from its launch,
+    /// including any time in the foreground before it moved to the
+    /// background, until it exited or Claude Code stopped it. It can leave
+    /// out time the computer slept. Absent on other task types, for a
+    /// command that could not start, that another process started or that
+    /// runs on another machine, and from older CLIs (CLI 2.1.334+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip_transcript: Option<bool>,
     /// True for housekeeping tasks the CLI does not surface as user work;
@@ -6700,9 +7255,13 @@ pub struct UiPane {
     /// `widget` when the pane's latest open asked to start as a widget, the
     /// small form of a minimized pane. A request, repeated on every roster
     /// while it stands: honour it on first seeing the pane; after that the
-    /// person's expand or minimize stands. The CLI reads any other value as
-    /// absent, so treat unrecognized values the same. Marked `@internal`
-    /// upstream (CLI 2.1.323+).
+    /// person's expand or minimize stands. On CLI 2.1.334+ also `full`: the
+    /// person asked, on some surface, for the pane to take the whole window;
+    /// seat it only right after this host's own person sent or pressed,
+    /// give the window back on Escape or back and to any pending ask, and
+    /// name the plugin in a row of the host's own. The CLI reads any other
+    /// value (or a seat the host lacks) as absent, so treat unrecognized
+    /// values the same. Marked `@internal` upstream (CLI 2.1.323+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placement: Option<String>,
 }
@@ -6830,6 +7389,57 @@ impl<'de> Deserialize<'de> for UiSiteComponent {
     }
 }
 
+/// [`AssistantMessage::names_plan_file`] — where the session's plan file is
+/// kept (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum PlanFileLocation {
+    /// In Claude Code's default plans directory.
+    InDefaultDirectory,
+    /// In the project, under a `plansDirectory` setting.
+    InProject,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl PlanFileLocation {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::InDefaultDirectory => "in_default_directory",
+            Self::InProject => "in_project",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for PlanFileLocation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for PlanFileLocation {
+    fn from(s: &str) -> Self {
+        match s {
+            "in_default_directory" => Self::InDefaultDirectory,
+            "in_project" => Self::InProject,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for PlanFileLocation {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for PlanFileLocation {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
+}
+
 /// The run that printed a local-command row, carried as
 /// [`AssistantMessage::local_command_run`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -6845,6 +7455,71 @@ pub struct LocalCommandRun {
     /// command in its own words (CLI 2.1.300+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin: Option<String>,
+    /// What kind of text the command printed. Absent for any other kind, on
+    /// a row with an outcome, for a run a plugin started, and where a
+    /// `command.run` hook wrote the text. A malformed value reads as absent;
+    /// treat [`LocalCommandForm::Unknown`] as absent (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub form: Option<LocalCommandForm>,
+}
+
+/// [`LocalCommandRun::form`] — the shape of a local command's printed text
+/// (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum LocalCommandForm {
+    /// A confirmation with no failure, cost or next step.
+    Note,
+    /// The same up to the first `" · "`, if there is one.
+    NoteAndMore,
+    /// A title line, then text in which spaces line up columns.
+    Columns,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl LocalCommandForm {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Note => "note",
+            Self::NoteAndMore => "note_and_more",
+            Self::Columns => "columns",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for LocalCommandForm {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for LocalCommandForm {
+    fn from(s: &str) -> Self {
+        match s {
+            "note" => Self::Note,
+            "note_and_more" => Self::NoteAndMore,
+            "columns" => Self::Columns,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for LocalCommandForm {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for LocalCommandForm {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// What a local-command row reports, carried as
@@ -6857,6 +7532,70 @@ pub struct LocalCommandOutcome {
     /// name, no slash.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suggestion: Option<String>,
+    /// Kind `failed` only: how a shell line in the command's text ended the
+    /// run. It can be absent. A malformed value reads as absent; treat
+    /// [`ShellLineEnd::Unknown`] as absent (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub shell_line_end: Option<ShellLineEnd>,
+}
+
+/// [`LocalCommandOutcome::shell_line_end`] — how a shell line in a failed
+/// local command's text ended the run (CLI 2.1.334+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ShellLineEnd {
+    /// It ran and failed.
+    Failed,
+    /// It was not allowed to run.
+    Refused,
+    /// It was stopped.
+    Interrupted,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl ShellLineEnd {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Failed => "failed",
+            Self::Refused => "refused",
+            Self::Interrupted => "interrupted",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for ShellLineEnd {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for ShellLineEnd {
+    fn from(s: &str) -> Self {
+        match s {
+            "failed" => Self::Failed,
+            "refused" => Self::Refused,
+            "interrupted" => Self::Interrupted,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for ShellLineEnd {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ShellLineEnd {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// The outcome a local-command row reports ([`LocalCommandOutcome::kind`]).
@@ -6870,7 +7609,11 @@ pub enum LocalCommandOutcomeKind {
     /// No command has the typed name; see
     /// [`LocalCommandOutcome::suggestion`].
     Unknown,
-    /// The command ran and failed.
+    /// The command or skill is kept off in this session, so it did not run;
+    /// the fix depends on the cause, so show the row's text (CLI 2.1.334+).
+    Disabled,
+    /// The command ran and failed; see
+    /// [`LocalCommandOutcome::shell_line_end`].
     Failed,
     /// The change applies after Claude Code restarts.
     RestartRequired,
@@ -6883,6 +7626,7 @@ impl LocalCommandOutcomeKind {
         match self {
             Self::UnavailableHeadless => "unavailable_headless",
             Self::Unknown => "unknown",
+            Self::Disabled => "disabled",
             Self::Failed => "failed",
             Self::RestartRequired => "restart_required",
             Self::Other(s) => s.as_str(),
@@ -6901,6 +7645,7 @@ impl From<&str> for LocalCommandOutcomeKind {
         match s {
             "unavailable_headless" => Self::UnavailableHeadless,
             "unknown" => Self::Unknown,
+            "disabled" => Self::Disabled,
             "failed" => Self::Failed,
             "restart_required" => Self::RestartRequired,
             other => Self::Other(other.to_string()),
@@ -7340,12 +8085,27 @@ pub struct AssistantMessage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_command_run: Option<LocalCommandRun>,
     /// On the local-command twin, what the row reports (`unavailable_headless`,
-    /// `unknown`, `failed`, `restart_required`), so a host can offer a fix
-    /// instead of relaying the text. Absent when the row reports none of
-    /// these; new kinds are additive, so treat an unknown one as absent.
-    /// Wrapper-level sibling — never inside `message.content` (CLI 2.1.281+).
+    /// `unknown`, `disabled` (CLI 2.1.334+), `failed`, `restart_required`),
+    /// so a host can offer a fix instead of relaying the text. Absent when
+    /// the row reports none of these; new kinds are additive, so treat an
+    /// unknown one as absent. Wrapper-level sibling — never inside
+    /// `message.content` (CLI 2.1.281+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub local_command_outcome: Option<LocalCommandOutcome>,
+    /// Display-only: this frame's one content block named the session's
+    /// plan file when it was made (a Write or Edit of that file, or an
+    /// `ExitPlanMode` call with that `planFilePath` and no earlier call in
+    /// its reply), and where the file is kept. Live frames carry it only to
+    /// the VS Code extension; it is saved with the session, and older CLIs
+    /// never set it, so absence proves nothing. A malformed value reads as
+    /// absent. Wrapper-level sibling — never inside `message.content`.
+    /// Marked `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub names_plan_file: Option<PlanFileLocation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_meta: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -7424,7 +8184,19 @@ pub struct AssistantMessage {
     /// idle timer ran out before the response's headers; it does not say
     /// the server failed — and `unexpected_response` — a non-streaming
     /// request got a 2xx body that is not a Message, usually from a proxy or
-    /// gateway ([`ApiErrorParams::body_kind`] says what it was).
+    /// gateway ([`ApiErrorParams::body_kind`] says what it was) — and (CLI
+    /// 2.1.334+) `prompt_too_long` — the request does not fit the model's
+    /// context window with room for the output (the API said so, or Claude
+    /// Code's own check stopped it before sending); where automatic
+    /// compaction can run, the frame comes only after it did not help, and
+    /// the frame's whole text is `Prompt is too long` (a frame whose text
+    /// goes on has no typed kind) — `request_too_large` — the API, a cloud
+    /// provider or a gateway refused the request for its size (a 413,
+    /// Bedrock's `Input is too long.`, or Vertex AI's request-size 400) —
+    /// `no_credential` — Claude Code had no credential to send, so no
+    /// request was sent and there is no `api_error_status` (a refused
+    /// credential is a 401 instead) — and `token_revoked` — the API refused
+    /// the request because the sign-in's OAuth token was revoked.
     /// Kinds with parameters carry them in [`Self::api_error_params`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub api_error: Option<String>,
@@ -7445,8 +8217,10 @@ pub struct AssistantMessage {
     /// (see [`Self::api_error_origin`]), and a first-party 503 with
     /// `x-should-retry: false` still says `overloaded_error`, so the value
     /// alone does not say a retry can help. Bodies Claude Code writes itself
-    /// carry their own type (a hook's plain refusal is `permission_error`).
-    /// Marked `@internal` upstream (CLI 2.1.325+).
+    /// carry their own type (a hook's plain refusal is `permission_error`;
+    /// `claude-code-server`'s own answers use `api_error`,
+    /// `invalid_request_error`, `permission_error` or, on CLI 2.1.334+,
+    /// `authentication_error`). Marked `@internal` upstream (CLI 2.1.325+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_error_type: Option<String>,
     /// `first_party` when this API error was built from a response
@@ -7536,6 +8310,29 @@ pub struct ApiErrorParams {
     /// reports the member's own spend limit as reached.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate_limit_info: Option<RateLimitInfo>,
+    /// `usage_limit_reached`: the message text as Claude Code wrote it, sent
+    /// only when it names a plan limit and its reset and says nothing else.
+    /// While the message text equals it (a hook can rewrite the text), a
+    /// host can word the stop from
+    /// [`rate_limit_info`](Self::rate_limit_info) without losing advice. A
+    /// malformed value reads as absent. Marked `@internal` upstream
+    /// (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub plan_limit_line: Option<String>,
+    /// Error `server_error`: the line Claude Code wrote about a response
+    /// stream that was cut off (contract item D17al of upstream's
+    /// desktop-host contract). A malformed value reads as absent. Marked
+    /// `@internal` upstream (CLI 2.1.334+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub stream_cut_line: Option<String>,
     /// Which API stop reason cut the reply short (`max_output_tokens`),
     /// which the kind alone does not say. Absent on the one other error
     /// that carries `max_output_tokens`, the API's `tool_use_block_cut_off`,

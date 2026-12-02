@@ -1442,6 +1442,23 @@ pub enum StartupFailureReason {
     /// servers of its own; a start without them is not refused
     /// (CLI 2.1.331+).
     SideloadFlagsDisabled,
+    /// `resume_target_not_found` — `--resume` named a session id or a
+    /// transcript file, and Claude Code found no single conversation to
+    /// load for it. The conversation may be gone, out of reach for now (a
+    /// home folder not yet mounted, a folder that cannot be read), or stored
+    /// twice; a retry finds the same unless that changes (CLI 2.1.334+).
+    ResumeTargetNotFound,
+    /// `consumer_terms_review_in_terminal` — the account has not answered
+    /// the updated Consumer Terms, and a start without a terminal cannot
+    /// ask; the person runs `claude` in a terminal to review them, and a
+    /// start after that is not refused (CLI 2.1.334+).
+    ConsumerTermsReviewInTerminal,
+    /// `consumer_terms_accept_on_web` — as
+    /// [`ConsumerTermsReviewInTerminal`](Self::ConsumerTermsReviewInTerminal),
+    /// for a sign-in that cannot save the answer from Claude Code; the
+    /// person accepts the terms on claude.ai, at the URL in `errors`
+    /// (CLI 2.1.334+).
+    ConsumerTermsAcceptOnWeb,
     /// A cause not yet known to this version of the crate.
     Unknown(String),
 }
@@ -1474,6 +1491,9 @@ impl StartupFailureReason {
             Self::ManagedSettingsNotDelivered => "managed_settings_not_delivered",
             Self::InitializeFieldsNotDelivered => "initialize_fields_not_delivered",
             Self::SideloadFlagsDisabled => "sideload_flags_disabled",
+            Self::ResumeTargetNotFound => "resume_target_not_found",
+            Self::ConsumerTermsReviewInTerminal => "consumer_terms_review_in_terminal",
+            Self::ConsumerTermsAcceptOnWeb => "consumer_terms_accept_on_web",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -1513,6 +1533,9 @@ impl From<&str> for StartupFailureReason {
             "managed_settings_not_delivered" => Self::ManagedSettingsNotDelivered,
             "initialize_fields_not_delivered" => Self::InitializeFieldsNotDelivered,
             "sideload_flags_disabled" => Self::SideloadFlagsDisabled,
+            "resume_target_not_found" => Self::ResumeTargetNotFound,
+            "consumer_terms_review_in_terminal" => Self::ConsumerTermsReviewInTerminal,
+            "consumer_terms_accept_on_web" => Self::ConsumerTermsAcceptOnWeb,
             other => Self::Unknown(other.to_string()),
         }
     }

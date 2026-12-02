@@ -5,6 +5,54 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.336] - 2026-12-01
+
+Tested against Claude CLI **2.1.334**. Models the 2.1.333 → 2.1.334
+stream-json drift, all of it additive. The CLI's model ids and alias tables
+are unchanged from 2.1.333.
+
+### Added
+
+- `AssistantMessage::names_plan_file` with the new open `PlanFileLocation`
+  (`in_default_directory` / `in_project`): the frame's block named the
+  session's plan file.
+- `LocalCommandRun::form` (new open `LocalCommandForm`: `note`,
+  `note_and_more`, `columns`), `LocalCommandOutcome::shell_line_end` (new
+  open `ShellLineEnd`: `failed`, `refused`, `interrupted`) and
+  `LocalCommandOutcomeKind::Disabled`.
+- `ApiErrorParams::plan_limit_line` and `stream_cut_line`.
+  `AssistantMessage::api_error` docs cover the new kinds `prompt_too_long`,
+  `request_too_large`, `no_credential` and `token_revoked`.
+- `CommandLifecycleMessage::idle`: a `cancelled` frame that leaves no
+  result owed.
+- `TaskNotificationMessage::summary_ends_in_waiting_note` and
+  `duration_ms`.
+- `UserMessage::result_ends_in_waiting_note` (`resultEndsInWaitingNote`),
+  `wakeup_source` (the existing `CommandWakeupSource`) and `wakeup_prompt`
+  (new `WakeupPrompt`).
+- `ToolResultMeta::refused_by` (new open `ToolRefusedBy`: `rule` / `hook` /
+  `auto_mode`), `file_refusal` (new `FileRefusal` with open
+  `FileRefusalReason`), `input_invalid` and `uploaded_files`.
+- `ToolResultRemedyKind::AllowRule`, `CheckFailed` and `RemovalRefused`,
+  with `ToolResultRemedy::tool`, `check_failure` (new open
+  `RemedyCheckFailure`), `removal_risk` (new open `RemedyRemovalRisk`),
+  `long_sleep` and `sign_in` (new open `RemedySignIn`: `only` /
+  `and_more`).
+- `CommandInfo::menu_description` (`menuDescription`) and
+  `description_ending` (`descriptionEnding`).
+- `StartupFailureReason::ResumeTargetNotFound`,
+  `ConsumerTermsReviewInTerminal` and `ConsumerTermsAcceptOnWeb`.
+- `PermissionDeniedReasonCode::CallGotNoResult` (listed upstream, sent on
+  `can_use_tool` only) and `WorkflowFirstRun` (sent since before 2.1.333 but
+  missing from the enum).
+
+### Changed
+
+- Every new member upstream declares with `.catch(undefined)` reads a
+  malformed value as `None`.
+- `UiPane::placement` docs cover the new `full` seat, and
+  `CommandInfo::builtin` docs the one-row-per-name rule.
+
 ## [2.1.335] - 2026-11-30
 
 Tested against Claude CLI **2.1.333**. Models the 2.1.332 → 2.1.333
