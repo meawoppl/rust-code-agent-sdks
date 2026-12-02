@@ -99,6 +99,7 @@ fn account_rate_limits_params_omit_false_capabilities() {
     );
 
     let params = GetAccountRateLimitsParams {
+        thread_id: None,
         supports_luna_reserve: true,
         exclude_reset_credit_details: true,
     };

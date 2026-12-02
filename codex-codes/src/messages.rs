@@ -58,11 +58,12 @@ use crate::protocol::{
     ThreadRealtimeOutputAudioDeltaNotification, ThreadRealtimeSdpNotification,
     ThreadRealtimeStartedNotification, ThreadRealtimeTranscriptDeltaNotification,
     ThreadRealtimeTranscriptDoneNotification, ThreadRevertedNotification,
-    ThreadSearchPartialNotification, ThreadSectionChangedNotification,
-    ThreadSettingsUpdatedNotification, ThreadStartedNotification, ThreadStatusChangedNotification,
-    ThreadTokenUsageUpdatedNotification, ThreadUnarchivedNotification, TurnCompletedNotification,
-    TurnDiffUpdatedNotification, TurnModerationMetadataNotification, TurnPlanUpdatedNotification,
-    TurnStartedNotification, WarningNotification, WindowsSandboxSetupCompletedNotification,
+    ThreadSampleTextDeltaNotification, ThreadSearchPartialNotification,
+    ThreadSectionChangedNotification, ThreadSettingsUpdatedNotification, ThreadStartedNotification,
+    ThreadStatusChangedNotification, ThreadTokenUsageUpdatedNotification,
+    ThreadUnarchivedNotification, TurnCompletedNotification, TurnDiffUpdatedNotification,
+    TurnModerationMetadataNotification, TurnPlanUpdatedNotification, TurnStartedNotification,
+    WarningNotification, WindowsSandboxSetupCompletedNotification,
     WindowsWorldWritableWarningNotification,
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -192,6 +193,8 @@ pub enum Notification {
     ServerRequestResolved(ServerRequestResolvedNotification),
     /// `thread/search/partial` (experimental)
     ThreadSearchPartial(ThreadSearchPartialNotification),
+    /// `thread/sample/textDelta` (experimental)
+    ThreadSampleTextDelta(ThreadSampleTextDeltaNotification),
     /// `thread/compacted`
     ContextCompacted(ContextCompactedNotification),
     /// `thread/goal/updated`
@@ -348,6 +351,7 @@ impl Notification {
             Self::ProcessOutputDelta(_) => methods::PROCESS_OUTPUT_DELTA,
             Self::ServerRequestResolved(_) => methods::SERVER_REQUEST_RESOLVED,
             Self::ThreadSearchPartial(_) => methods::THREAD_SEARCH_PARTIAL,
+            Self::ThreadSampleTextDelta(_) => methods::THREAD_SAMPLE_TEXT_DELTA,
             Self::ContextCompacted(_) => methods::THREAD_COMPACTED,
             Self::ThreadGoalUpdated(_) => methods::THREAD_GOAL_UPDATED,
             Self::ThreadRealtimeClosed(_) => methods::THREAD_REALTIME_CLOSED,
@@ -632,6 +636,9 @@ impl Notification {
             methods::THREAD_SEARCH_PARTIAL => {
                 serde_json::from_value(params_value).map(Self::ThreadSearchPartial)
             }
+            methods::THREAD_SAMPLE_TEXT_DELTA => {
+                serde_json::from_value(params_value).map(Self::ThreadSampleTextDelta)
+            }
             methods::THREAD_COMPACTED => {
                 serde_json::from_value(params_value).map(Self::ContextCompacted)
             }
@@ -795,6 +802,7 @@ impl Notification {
             Self::ProcessOutputDelta(v) => pack(methods::PROCESS_OUTPUT_DELTA, v),
             Self::ServerRequestResolved(v) => pack(methods::SERVER_REQUEST_RESOLVED, v),
             Self::ThreadSearchPartial(v) => pack(methods::THREAD_SEARCH_PARTIAL, v),
+            Self::ThreadSampleTextDelta(v) => pack(methods::THREAD_SAMPLE_TEXT_DELTA, v),
             Self::ContextCompacted(v) => pack(methods::THREAD_COMPACTED, v),
             Self::ThreadGoalUpdated(v) => pack(methods::THREAD_GOAL_UPDATED, v),
             Self::ThreadRealtimeClosed(v) => pack(methods::THREAD_REALTIME_CLOSED, v),
@@ -1568,6 +1576,39 @@ mod tests {
         assert_eq!(partial.data[0].thread.id, "t1");
         let (method, _) = n.into_envelope().unwrap();
         assert_eq!(method, methods::THREAD_SEARCH_PARTIAL);
+    }
+
+    #[test]
+    fn test_thread_sample_text_delta_round_trips() {
+        let params = serde_json::json!({"requestId": 3, "delta": "Hel"});
+        let n =
+            Notification::from_envelope(methods::THREAD_SAMPLE_TEXT_DELTA, Some(params.clone()))
+                .unwrap();
+        let Notification::ThreadSampleTextDelta(delta) = &n else {
+            panic!("expected ThreadSampleTextDelta, got {n:?}");
+        };
+        assert_eq!(delta.delta, "Hel");
+        let (method, wire) = n.into_envelope().unwrap();
+        assert_eq!(method, methods::THREAD_SAMPLE_TEXT_DELTA);
+        assert_eq!(wire, Some(params));
+    }
+
+    #[test]
+    fn test_spend_control_unit_defaults_to_credit() {
+        use crate::protocol_generated::types::{SpendControlLimitSnapshot, SpendControlUnit};
+
+        let old: SpendControlLimitSnapshot = serde_json::from_value(serde_json::json!({
+            "limit": "100", "used": "5", "remainingPercent": 95, "resetsAt": 0
+        }))
+        .unwrap();
+        assert_eq!(old.unit, SpendControlUnit::Credit);
+
+        let usd: SpendControlLimitSnapshot = serde_json::from_value(serde_json::json!({
+            "unit": "usd", "limit": "unlimited", "used": "5", "remainingPercent": 100, "resetsAt": 0
+        }))
+        .unwrap();
+        assert_eq!(usd.unit, SpendControlUnit::Usd);
+        assert_eq!(serde_json::to_value(&usd).unwrap()["unit"], "usd");
     }
 
     #[test]

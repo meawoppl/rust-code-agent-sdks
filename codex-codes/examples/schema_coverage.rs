@@ -452,6 +452,7 @@ mod samples {
             methods::PROCESS_OUTPUT_DELTA,
             methods::SERVER_REQUEST_RESOLVED,
             methods::THREAD_SEARCH_PARTIAL,
+            methods::THREAD_SAMPLE_TEXT_DELTA,
             methods::THREAD_COMPACTED,
             methods::THREAD_GOAL_UPDATED,
             methods::THREAD_REALTIME_CLOSED,
