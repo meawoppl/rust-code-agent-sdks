@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.337] - 2026-12-03
+
+Tested against Claude CLI **2.1.335**. Models the 2.1.334 → 2.1.335
+stream-json drift, all of it additive. The CLI's model ids, alias tables and
+`--help` output are unchanged from 2.1.334.
+
+### Added
+
+- `InitMessage::model_invocable_skills` (`Option<Vec<String>>`): skills a
+  person can type that Claude may also start with the Skill tool. The list
+  is incomplete. `Some(vec![])` means none are known, and `None` means the
+  CLI makes no claim. Only Claude Code Remote's server and self-hosted
+  runner workers send it.
+- `UserMessage::bash_edit_diff` (raw JSON): the files a failed Bash command
+  changed, in the shape of a successful command's
+  `tool_use_result.bashEditDiff`. It is sent only when the host opts in.
+- `ApiErrorParams::largest_part`: on `autocompact_thrashing`, the line that
+  names the largest part of the context. A malformed value reads as absent.
+
 ## [2.1.336] - 2026-12-01
 
 Tested against Claude CLI **2.1.334**. Models the 2.1.333 → 2.1.334
