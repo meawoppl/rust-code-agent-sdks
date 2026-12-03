@@ -2090,6 +2090,17 @@ pub struct UserMessage {
     /// typed shape when you know which tool was invoked.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_use_result: Option<serde_json::Value>,
+    /// Output only: the files a *failed* Bash command changed, in the same
+    /// shape as a successful command's `tool_use_result.bashEditDiff`. Sent
+    /// on a message that holds only that command's `tool_result`, and only
+    /// when the host asked for it at start. Both diffs carry a `screened`
+    /// member: draw the hunks only when `screened` is false and the
+    /// result's [`ToolResultMeta`] has neither `rewritten_by_plugin` nor
+    /// `screened_by_plugin`; otherwise show file names only. Kept as raw
+    /// JSON like [`tool_use_result`](Self::tool_use_result). Marked
+    /// `@internal` upstream (CLI 2.1.335+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bash_edit_diff: Option<serde_json::Value>,
     /// ID of the subagent this user message belongs to (the `task_id` of its
     /// task events), on the prompt echoed into a `local_agent` subagent.
     /// Seen on the wire from CLI 2.1.292, where it is not part of the
@@ -4343,6 +4354,14 @@ pub struct InitMessage {
     /// Installed skills
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skills: Vec<Value>,
+    /// Command names (without their `/`) that a person can type and that
+    /// Claude may start with the Skill tool. Not complete: it leaves out,
+    /// among others, an MCP server's skills and plugin skills not yet read.
+    /// `Some(vec![])` means none are known; `None` means no claim. Sent only
+    /// by Claude Code Remote's server and self-hosted runner workers. Marked
+    /// `@internal` upstream (CLI 2.1.335+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_invocable_skills: Option<Vec<String>>,
     /// Claude Code CLI version
     #[serde(skip_serializing_if = "Option::is_none")]
     pub claude_code_version: Option<String>,
@@ -8333,6 +8352,17 @@ pub struct ApiErrorParams {
         deserialize_with = "deserialize_lenient_option"
     )]
     pub stream_cut_line: Option<String>,
+    /// `api_error` `autocompact_thrashing`: the line naming the largest part
+    /// of the context that kept refilling the window after each automatic
+    /// compaction (contract item D17an of upstream's desktop-host contract).
+    /// A malformed value reads as absent. Marked `@internal` upstream
+    /// (CLI 2.1.335+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub largest_part: Option<String>,
     /// Which API stop reason cut the reply short (`max_output_tokens`),
     /// which the kind alone does not say. Absent on the one other error
     /// that carries `max_output_tokens`, the API's `tool_use_block_cut_off`,
