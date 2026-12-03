@@ -3,15 +3,15 @@
 # One line per wire label: `<type[/subtype]>: comma-separated top-level field keys`.
 # Minified schema names and nested/describe() detail are intentionally omitted;
 # see the header of check_claude_schema_drift.py for the comparison contract.
-# union_members: 68
+# union_members: 69
 
-assistant: aborted, advisor_model, agent_id, api_error, api_error_code, api_error_origin, api_error_params, api_error_status, api_error_type, attribution_agent, attribution_mcp_server, attribution_mcp_tool, attribution_plugin, attribution_skill, batch_tool_uses, context_usage, error, error_details, historical, is_api_error_message, is_meta, is_virtual, local_command_outcome, local_command_run, local_command_source, message, names_plan_file, narration_block_indexes, narration_hint, parent_tool_use_id, refused_message_id, request_id, resume_reason, resumed_from_incomplete_thinking, session_id, subagent_type, supersedes, task_description, thinking_display, thinking_duration_ms, timestamp, tool_use_meta, type, usage_report, user_message_uuid, user_message_uuids, uuid, wire_ingest_context, wire_tool_inputs, written_at
+assistant: aborted, advisor_model, agent_id, api_error, api_error_code, api_error_origin, api_error_params, api_error_status, api_error_type, attribution_agent, attribution_mcp_server, attribution_mcp_tool, attribution_plugin, attribution_skill, batch_tool_uses, context_usage, error, error_details, historical, is_api_error_message, is_meta, is_virtual, local_command_outcome, local_command_run, local_command_source, message, names_plan_file, narration_block_indexes, narration_hint, parent_tool_use_id, refused_message_id, request_id, resume_reason, resumed_from_incomplete_thinking, session_id, subagent_type, supersedes, task_description, thinking_display, thinking_duration_ms, timestamp, tool_use_labels, tool_use_meta, type, usage_report, user_message_uuid, user_message_uuids, uuid, wire_ingest_context, wire_tool_inputs, written_at
 auth_status: error, isAuthenticating, output, session_id, type, uuid, written_at
 command_lifecycle: command_uuid, idle, ran_ahead, scheduled_for, session_id, state, type, uuid, wakeup_source, written_at
 content: content, type
 conversation_reset: new_conversation_id, session_id, timestamp, trigger, type, user_message_from_human, user_message_uuid, uuid, written_at
 document: cache_control, citations, context, source, title, type
-ephemeral: text, toolUseId, warning
+ephemeral: note, turns
 file: file_id, type
 image: cache_control, source, type
 message: container, content, context_management, id, model, role, stop_details, stop_reason, stop_sequence, type, usage
@@ -58,8 +58,9 @@ system/session_title_changed: session_id, subtype, title, type, uuid, written_at
 system/session_writes_lost: error_code, lost, session_id, subtype, transcript_session_ids, type, uuid, written_at
 system/shell_cwd: cwd, session_id, subtype, type, uuid, written_at
 system/status: compact_error, compact_output_chars, compact_result, permissionMode, resume_held_for_plan, session_id, status, subtype, type, uuid, written_at
+system/subagent_file_changes: bash_edit_diff, session_id, subtype, type, uuid, written_at
 system/task_list_statuses: session_id, statuses, subtype, type, uuid, written_at
-system/task_notification: ambient, duration_ms, handback, handback_report, mcp_task, output_file, reason, resource_links, run_id, session_id, skip_transcript, status, subtype, summary, summary_ends_in_waiting_note, summary_is_report, task_id, tool_use_id, type, usage, uuid, waiting_on_agents, written_at
+system/task_notification: ambient, duration_ms, failure, handback, handback_report, mcp_task, no_report_note, output_file, reason, resource_links, run_id, session_id, skip_transcript, status, subtype, summary, summary_ends_in_waiting_note, summary_is_report, task_id, tool_use_id, turn_limit, type, usage, uuid, waiting_on_agents, written_at
 system/task_progress: description, last_tool_name, run_id, session_id, subagent_type, subtype, summary, task_id, tool_use_id, type, usage, uuid, written_at
 system/task_started: ambient, awaited, description, is_backgrounded, parent_task_id, prompt, run_id, session_id, skip_transcript, spawn_depth, subagent_type, subtype, task_id, task_type, tool_use_id, type, uuid, workflow_name, written_at
 system/task_updated: patch, run_id, session_id, subtype, task_id, type, uuid, written_at
@@ -86,4 +87,4 @@ tool_result: cache_control, content, is_error, tool_use_id, type
 tool_use: caller, id, input, name, type
 tool_use_summary: preceding_tool_use_ids, session_id, summary, timestamp, type, uuid, written_at
 url: type, url
-user: bash_edit_diff, client_composed, client_content_width, client_platform, historical, image_paste_ids, inbound_origin, initiator, interrupted_message_id, isSynthetic, is_compact_summary, is_meta, is_virtual, is_visible_in_transcript_only, keeps_request_id, local_command_run, mcp_meta, message, origin, parent_tool_use_id, permission_mode, plan_content, plugin_prompt, priority, refusal_retry, refused_message_id, requeue_if_interrupted_within_ms, resultEndsInWaitingNote, retracted_message_uuids, seeded_summon, server_received_wall_ms, shouldQuery, source_tool_assistant_uuid, source_tool_use_id, summarize_metadata, text_not_typed, timestamp, tool_result_meta, tool_use_result, type
+user: bash_edit_diff, client_composed, client_content_width, client_platform, historical, image_paste_ids, inbound_origin, initiator, interrupted_message_id, isSynthetic, is_compact_summary, is_meta, is_virtual, is_visible_in_transcript_only, keeps_request_id, local_command_run, mcp_meta, message, origin, parent_tool_use_id, permission_mode, plan_content, plan_feedback, plugin_prompt, priority, refusal_retry, refused_message_id, relayed_person_turn, requeue_if_interrupted_within_ms, resultEndsInWaitingNote, retracted_message_uuids, seeded_summon, server_received_wall_ms, shouldQuery, source_tool_assistant_uuid, source_tool_use_id, summarize_metadata, text_not_typed, timestamp, tool_result_meta, tool_use_result, type

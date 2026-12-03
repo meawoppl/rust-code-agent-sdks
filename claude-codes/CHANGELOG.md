@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.338] - 2026-12-03
+
+Tested against Claude CLI **2.1.336**. Models the 2.1.335 → 2.1.336
+stream-json drift, all of it additive. The CLI's model ids and `--help`
+output are unchanged from 2.1.335.
+
+### Added
+
+- `system/subagent_file_changes` subtype (`SubagentFileChangesMessage`,
+  `KnownSystemEvent::SubagentFileChanges`, `SystemMessage::is_/as_subagent_file_changes`):
+  the files subagents and Stop hooks changed since the last such frame, as
+  a raw `bash_edit_diff` with names and line counts. Sent ahead of a turn's
+  result, only when the host asked for Bash edit diffs at start.
+- `AssistantMessage::tool_use_labels` (`Vec<ToolUseLabel>`): running /
+  done / failed row text for each `tool_use` block, keyed by block id.
+- `TaskNotificationMessage::failure` (`SubagentApiFailure`), `turn_limit`
+  (`SubagentTurnLimit`) and `no_report_note`: a subagent that ended on an
+  API error, at its turn limit, or without the report it owed.
+- `UserMessage::plan_feedback` and `relayed_person_turn`, plus the older
+  `plan_content` that `plan_feedback` always accompanies.
+- `ToolResultMeta::mcp_server` (`ToolMcpServer`): the MCP server that ran a
+  subagent's MCP App tool call. A malformed value reads as absent.
+- `MessageOrigin` (`task-notification` kind) now also carries `failure`,
+  `turnLimit` and `noReportNote`; they land in its `extra` map.
+
+### Fixed
+
+- `scripts/extract_claude_sdk_schemas.py` now accepts one-character schema
+  names. CLI 2.1.336 names the assistant and user `message` schemas `X` and
+  `V`, and the old two-character minimum dropped every content-block schema
+  from the extraction. The drift check then reported 13 labels as removed
+  when they were not.
+
 ## [2.1.337] - 2026-12-03
 
 Tested against Claude CLI **2.1.335**. Models the 2.1.334 → 2.1.335

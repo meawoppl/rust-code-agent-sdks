@@ -60,6 +60,7 @@ pub enum SystemSubtype {
     InheritedAsksSettled,
     LateAllowNotRun,
     ShellCwd,
+    SubagentFileChanges,
     TaskListStatuses,
     UiFocus,
     UiInvalidate,
@@ -123,6 +124,7 @@ impl SystemSubtype {
             Self::InheritedAsksSettled => "inherited_asks_settled",
             Self::LateAllowNotRun => "late_allow_not_run",
             Self::ShellCwd => "shell_cwd",
+            Self::SubagentFileChanges => "subagent_file_changes",
             Self::TaskListStatuses => "task_list_statuses",
             Self::UiFocus => "ui_focus",
             Self::UiInvalidate => "ui_invalidate",
@@ -193,6 +195,7 @@ impl From<&str> for SystemSubtype {
             "inherited_asks_settled" => Self::InheritedAsksSettled,
             "late_allow_not_run" => Self::LateAllowNotRun,
             "shell_cwd" => Self::ShellCwd,
+            "subagent_file_changes" => Self::SubagentFileChanges,
             "task_list_statuses" => Self::TaskListStatuses,
             "ui_focus" => Self::UiFocus,
             "ui_invalidate" => Self::UiInvalidate,
@@ -841,6 +844,39 @@ pub struct ToolResultMeta {
         deserialize_with = "deserialize_lenient_option"
     )]
     pub uploaded_files: Option<Vec<String>>,
+    /// On a subagent's result of a tool that opens an MCP App: the server
+    /// that ran the call, read off the tool that ran (the tool's name does
+    /// not show this). Absent where a hook or plugin answered the call or
+    /// changed its result, for a failed, declined or backgrounded call, on a
+    /// message read from a session file or another frame, and from older
+    /// builds; read absence as not known. A malformed value reads as absent.
+    /// Marked `@internal` upstream (CLI 2.1.336+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub mcp_server: Option<ToolMcpServer>,
+}
+
+/// The MCP server serving an `mcp__*` tool ([`ToolResultMeta::mcp_server`],
+/// CLI 2.1.336+).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToolMcpServer {
+    /// The server's config key: for `source: "sdk"` exactly the name the SDK
+    /// host registered; otherwise the key as authored in that configuration.
+    /// Untrusted text — escape it before display.
+    pub name: String,
+    /// Where the server's definition came from: `sdk`, `plugin`, `user`,
+    /// `project`, `local`, `dynamic`, `managed`, `enterprise`, `claudeai`,
+    /// `agent`. An open set; treat unknown values as an unrecognized
+    /// configured source, never as `sdk`.
+    pub source: String,
+    /// On a permission ask alone: the tool's listing says it opens an MCP
+    /// App. Never read absence as "no app"; use it only for a prompt's
+    /// wording.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opens_mcp_app: Option<bool>,
 }
 
 /// [`ToolResultMeta::refused_by`] — what refused a tool call with nobody
@@ -2101,6 +2137,25 @@ pub struct UserMessage {
     /// `@internal` upstream (CLI 2.1.335+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bash_edit_diff: Option<serde_json::Value>,
+    /// Output only, read only on a message the CLI wrote: on the message
+    /// that starts a plan approved with its context cleared, the plan. A
+    /// host can show it and [`plan_feedback`](Self::plan_feedback) in place
+    /// of `message`, whose other words are for the model. Absent on any
+    /// other message and from older builds. Marked `@internal` upstream.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_content: Option<String>,
+    /// Always beside [`plan_content`](Self::plan_content): what the person
+    /// typed with the approval, empty for nothing. Marked `@internal`
+    /// upstream (CLI 2.1.336+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_feedback: Option<String>,
+    /// Output only, read only on a message the CLI wrote: on the replay of a
+    /// prompt, the session service delivered the whole of it as a person's
+    /// message that it relayed, often in an envelope of its own for the
+    /// model. It does not say which person. Marked `@internal` upstream
+    /// (CLI 2.1.336+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relayed_person_turn: Option<bool>,
     /// ID of the subagent this user message belongs to (the `task_id` of its
     /// task events), on the prompt echoed into a `local_agent` subagent.
     /// Seen on the wire from CLI 2.1.292, where it is not part of the
@@ -2845,6 +2900,19 @@ impl SystemMessage {
         serde_json::from_value(self.data.clone()).ok()
     }
 
+    /// Check if this is a subagent_file_changes message.
+    pub fn is_subagent_file_changes(&self) -> bool {
+        self.subtype == SystemSubtype::SubagentFileChanges
+    }
+
+    /// Try to parse as a subagent_file_changes message.
+    pub fn as_subagent_file_changes(&self) -> Option<SubagentFileChangesMessage> {
+        if self.subtype != SystemSubtype::SubagentFileChanges {
+            return None;
+        }
+        serde_json::from_value(self.data.clone()).ok()
+    }
+
     /// Check if this is a shell_cwd message.
     pub fn is_shell_cwd(&self) -> bool {
         self.subtype == SystemSubtype::ShellCwd
@@ -3108,6 +3176,9 @@ impl SystemMessage {
             }
             SystemSubtype::LateAllowNotRun => parse!(LateAllowNotRun, LateAllowNotRunMessage),
             SystemSubtype::ShellCwd => parse!(ShellCwd, ShellCwdMessage),
+            SystemSubtype::SubagentFileChanges => {
+                parse!(SubagentFileChanges, SubagentFileChangesMessage)
+            }
             SystemSubtype::TaskListStatuses => {
                 parse!(TaskListStatuses, TaskListStatusesMessage)
             }
@@ -3233,6 +3304,9 @@ impl SystemMessage {
                 reserialize(parse_system::<LateAllowNotRunMessage>(self))
             }
             SystemSubtype::ShellCwd => reserialize(parse_system::<ShellCwdMessage>(self)),
+            SystemSubtype::SubagentFileChanges => {
+                reserialize(parse_system::<SubagentFileChangesMessage>(self))
+            }
             SystemSubtype::TaskListStatuses => {
                 reserialize(parse_system::<TaskListStatusesMessage>(self))
             }
@@ -3310,6 +3384,7 @@ pub enum KnownSystemEvent {
     InheritedAsksSettled(InheritedAsksSettledMessage),
     LateAllowNotRun(LateAllowNotRunMessage),
     ShellCwd(ShellCwdMessage),
+    SubagentFileChanges(SubagentFileChangesMessage),
     TaskListStatuses(TaskListStatusesMessage),
     UiFocus(UiFocusMessage),
     UiInvalidate(UiInvalidateMessage),
@@ -5370,6 +5445,22 @@ pub struct TaskNotificationMessage {
     /// runs on another machine, and from older CLIs (CLI 2.1.334+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<u64>,
+    /// A subagent ended on an API error: the two parts that `summary` ends
+    /// with. Marked `@internal` upstream (CLI 2.1.336+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure: Option<SubagentApiFailure>,
+    /// The subagent's run stopped at its turn limit. Its `note` can be in
+    /// `summary` and in the result of the call that waits for the run.
+    /// Marked `@internal` upstream (CLI 2.1.336+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_limit: Option<SubagentTurnLimit>,
+    /// The subagent's run ended without the report it owed; this is Claude
+    /// Code's note on that for the model. Where `summary` or the result of
+    /// the call that waits for the run holds it, it is one whole line: a
+    /// host that says no report came may leave out the first line that
+    /// equals it. Marked `@internal` upstream (CLI 2.1.336+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_report_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip_transcript: Option<bool>,
     /// True for housekeeping tasks the CLI does not surface as user work;
@@ -5378,6 +5469,30 @@ pub struct TaskNotificationMessage {
     pub ambient: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uuid: Option<String>,
+}
+
+/// The API error a subagent ended on ([`TaskNotificationMessage::failure`],
+/// CLI 2.1.336+). The summary text beside it says `message (details)`; act
+/// on it only where it does, since a hook can rewrite the text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubagentApiFailure {
+    /// The error's words, for the person.
+    pub message: String,
+    /// The error type, HTTP status, request id and model, as far as known,
+    /// for Claude and for support.
+    pub details: String,
+}
+
+/// A subagent run that stopped at its turn limit
+/// ([`TaskNotificationMessage::turn_limit`], CLI 2.1.336+).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SubagentTurnLimit {
+    /// The limit the run stopped at.
+    pub turns: u64,
+    /// Claude Code's note on it for the model. Where the result holds it, it
+    /// is one whole line: a client that says the run stopped at its limit may
+    /// leave out the first line that equals it.
+    pub note: String,
 }
 
 /// An MCP task's times as it ended ([`TaskNotificationMessage::mcp_task`],
@@ -6705,6 +6820,20 @@ pub struct LateAllowNotRunMessage {
     pub session_id: String,
 }
 
+/// `system/subagent_file_changes` — the files that subagents and Stop hooks
+/// changed since the last such message, sent ahead of a turn's result. Sent
+/// only where the host asked for Bash edit diffs at start. Marked `@internal`
+/// upstream (CLI 2.1.336+).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubagentFileChangesMessage {
+    /// In the shape of a Bash result's `bashEditDiff`, with file names and
+    /// line counts and no hunks. Kept as raw JSON like
+    /// [`UserMessage::bash_edit_diff`].
+    pub bash_edit_diff: Value,
+    pub uuid: String,
+    pub session_id: String,
+}
+
 /// `system/shell_cwd` — the folder that a main-thread Bash or PowerShell call
 /// that did not fail left its shell in, whether or not it moved. Sent only to
 /// a host that marked a hook matcher `replacedByFrame: 'shell_cwd'`, before
@@ -7888,6 +8017,21 @@ pub struct ContextSkill {
     pub tokens: u64,
 }
 
+/// Row text for one `tool_use` block ([`AssistantMessage::tool_use_labels`],
+/// CLI 2.1.336+), e.g. `Listing scheduled prompts` / `Listed scheduled
+/// prompts` / `Failed to list scheduled prompts`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToolUseLabel {
+    /// The `tool_use` block id.
+    pub id: String,
+    /// Shown while the call runs.
+    pub running: String,
+    /// Shown once the call is done.
+    pub done: String,
+    /// Shown if the call fails.
+    pub failed: String,
+}
+
 /// Display metadata for a tool-use block carried on the assistant wrapper.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ToolUseMeta {
@@ -8003,6 +8147,12 @@ pub struct AssistantMessage {
     pub timestamp: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_use_meta: Vec<ToolUseMeta>,
+    /// Row text for this message's `tool_use` blocks, keyed by block id:
+    /// what a client shows while the call runs, once it is done, and if it
+    /// fails. English only. A block with no entry keeps the client's own
+    /// wording. Marked `@internal` upstream (CLI 2.1.336+).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tool_use_labels: Vec<ToolUseLabel>,
     /// `{id, name}` of the original `Batch*` tool_use block(s) for a message
     /// whose content was decomposed into synthetic v1 tool_use blocks.
     /// Round-tripped so a replayed history reassembles the batch block on the
