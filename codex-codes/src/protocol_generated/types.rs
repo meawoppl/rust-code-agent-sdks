@@ -1611,6 +1611,15 @@ pub struct ConfigRequirements {
         skip_serializing_if = "Option::is_none"
     )]
     pub allow_appshots: Option<bool>,
+    /// Whether managed requirements allow local Codex sessions. Upstream
+    /// defaults this to `true`, so treat `None` (an older server that omits
+    /// it) as allowed.
+    #[serde(
+        rename = "allowLocal",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub allow_local: Option<bool>,
     #[serde(
         rename = "allowLoginShell",
         default,

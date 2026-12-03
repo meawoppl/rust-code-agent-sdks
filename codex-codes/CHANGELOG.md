@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.19] - 2026-12-03
+
+### Added
+
+- `ConfigRequirements::allow_local` (`allowLocal`, `Option<bool>`): whether
+  managed requirements allow local Codex sessions. Upstream defaults it to
+  `true`, including when an older server omits the field, so callers should
+  read `None` as allowed (openai/codex#65353). Schema snapshots refreshed at
+  openai/codex@c32c14c. The tested CLI stays at 0.173.0. The `models.json`
+  catalog at that commit lists 14 slugs, all already modeled in
+  `CodexModel`.
+
 ## [0.169.18] - 2026-12-02
 
 ### Changed
