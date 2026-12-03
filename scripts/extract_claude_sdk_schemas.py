@@ -41,8 +41,9 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-# A minified schema name (2-7 chars, like the pre-discovery extractor assumed).
-_IDENT = rb"[A-Za-z_$][\w$]{1,6}"
+# A minified schema name (1-7 chars). Single-char names happen: CLI 2.1.336
+# names the assistant/user `message` schemas `X` and `V`.
+_IDENT = rb"[A-Za-z_$][\w$]{0,6}"
 # A minified alias can be a single character (`E` is the zod alias on 2.1.205).
 _ALIAS = rb"[A-Za-z_$][\w$]{0,6}"
 
@@ -75,7 +76,7 @@ FREEFN_DISCOVERY = re.compile(
 # the truncated `eE` out of `$eE()`. Guard with a lookbehind instead; `.` is
 # excluded too so zod method calls (`.string()`, `.optional()`) aren't taken
 # for schema refs.
-REF_CALL = re.compile(r"(?<![\w$.])([A-Za-z_$][\w$]{1,6})\(\)")
+REF_CALL = re.compile(r"(?<![\w$.])([A-Za-z_$][\w$]{0,6})\(\)")
 
 
 class WirePatterns(NamedTuple):

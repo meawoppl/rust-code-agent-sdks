@@ -78,7 +78,7 @@
 //! ⚠️ **Important**: The Claude CLI protocol is unstable and evolving. This crate
 //! automatically checks your Claude CLI version and warns if it's newer than tested.
 //!
-//! Current tested version: **2.1.335**
+//! Current tested version: **2.1.336**
 //!
 //! Report compatibility issues at: <https://github.com/meawoppl/rust-claude-codes/pulls>
 //!
@@ -195,12 +195,13 @@ pub use io::{
     RemedyPolicyKind, RemedyRemovalRisk, RemedySignIn, SandboxEnabled, SavedConnectorFile,
     ServedRefusalNotice, SessionTitleChangedMessage, SessionWriteErrorCode,
     SessionWritesLostMessage, ShellCwdMessage, ShellLineEnd, StatusMessage, StatusMessageStatus,
-    StopReason, SummarizeMetadata, SystemMessage, SystemSubtype, TaskEndReason, TaskHandback,
-    TaskListStatus, TaskListStatusesMessage, TaskNotificationMessage, TaskPatch,
-    TaskProgressMessage, TaskReviewWarning, TaskReviewWarningKind, TaskStartedMessage, TaskStatus,
-    TaskType, TaskUpdatedMessage, TaskUsage, ThinkingTokensMessage, ToolCallEnded,
+    StopReason, SubagentApiFailure, SubagentFileChangesMessage, SubagentTurnLimit,
+    SummarizeMetadata, SystemMessage, SystemSubtype, TaskEndReason, TaskHandback, TaskListStatus,
+    TaskListStatusesMessage, TaskNotificationMessage, TaskPatch, TaskProgressMessage,
+    TaskReviewWarning, TaskReviewWarningKind, TaskStartedMessage, TaskStatus, TaskType,
+    TaskUpdatedMessage, TaskUsage, ThinkingTokensMessage, ToolCallEnded, ToolMcpServer,
     ToolPermissionDecision, ToolRefusedBy, ToolResultMeta, ToolResultRemedy, ToolResultRemedyKind,
-    ToolUseMeta, TurnHandoffAvailableMessage, TurnPreemptedMessage, UiFocusMessage,
+    ToolUseLabel, ToolUseMeta, TurnHandoffAvailableMessage, TurnPreemptedMessage, UiFocusMessage,
     UiInvalidateMessage, UiInvalidatedInstance, UiLogMessage, UiNotifyCancelMessage,
     UiNotifyMessage, UiPane, UiPanesMessage, UiPlacedMessage, UiPlacedRow, UiScrollMessage,
     UiSiteComponent, UiStatusMessage, UiToastMessage, UsageReport, UsageReportExtraUsage,
