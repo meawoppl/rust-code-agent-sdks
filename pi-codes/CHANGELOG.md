@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-03
+
+Re-pin to pi **1.8.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+`dist/cli/{args,agent-dir-arg}.d.ts`, `dist/core/{messages,bash-executor}.d.ts`,
+`docs/{rpc,rpc-commands,json,message-types}.md`, pi-agent-core and `pi --help`
+are identical to 1.7.0. No wire changes.
+
+- pi-ai's `KnownImageApi` gained `openrouter-chat-images` (OpenRouter's
+  chat-completions image API, renamed from `openrouter-images`, which now
+  means the `POST /images` endpoint). Model `api` is a plain string in this
+  crate, so nothing changes here.
+- `SessionManager.open(path)` without a session directory now creates new
+  sessions (`/new`, `/fork`, `/clone`) in the default directory for the
+  session's cwd, not next to the opened file. Pass
+  `PiCliBuilder::session_dir` to choose the folder.
+- `pi.appendUsage()` lets extensions write `usage` session-file entries.
+  This crate does not model session-file entries.
+
 ## [1.7.0] - 2026-11-27
 
 Re-pin to pi **1.7.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
