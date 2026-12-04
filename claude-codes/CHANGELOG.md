@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.340] - 2026-12-04
+
+- Add a child-scoped browser override for Claude login hosts that present the authorization URL themselves.
+
 ## [2.1.338] - 2026-12-03
 
 Tested against Claude CLI **2.1.336**. Models the 2.1.335 → 2.1.336
