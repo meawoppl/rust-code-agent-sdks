@@ -1963,6 +1963,35 @@ fn mcp_server_status_updated_duration_round_trips() {
         .is_none());
 }
 
+/// Full configured HTTP endpoint on MCP server status (openai/codex#65748).
+#[test]
+fn mcp_server_status_http_url_round_trips() {
+    use codex_codes::protocol::McpServerStatus;
+
+    let raw = serde_json::json!({
+        "authStatus": "unsupported", "httpOrigin": "https://mcp.example.com",
+        "httpUrl": "https://mcp.example.com/v1/mcp?tenant=a", "name": "docs",
+        "resourceTemplates": [], "resources": [], "tools": {}
+    });
+    let s: McpServerStatus = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(
+        s.http_url.as_deref(),
+        Some("https://mcp.example.com/v1/mcp?tenant=a")
+    );
+    assert_eq!(serde_json::to_value(&s).unwrap(), raw);
+
+    let stdio: McpServerStatus = serde_json::from_value(serde_json::json!({
+        "authStatus": "unsupported", "name": "docs",
+        "resourceTemplates": [], "resources": [], "tools": {}
+    }))
+    .unwrap();
+    assert_eq!(stdio.http_url, None);
+    assert!(serde_json::to_value(stdio)
+        .unwrap()
+        .get("httpUrl")
+        .is_none());
+}
+
 /// `thread/items/list` output deferral (openai/codex#59601).
 #[test]
 fn thread_items_list_defer_output_round_trips() {

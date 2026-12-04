@@ -4876,6 +4876,10 @@ pub struct McpServerStatus {
         skip_serializing_if = "Option::is_none"
     )]
     pub http_origin: Option<String>,
+    /// Full configured HTTP endpoint URL, including any path and query;
+    /// `None` for stdio. Older servers omit this field.
+    #[serde(rename = "httpUrl", default, skip_serializing_if = "Option::is_none")]
+    pub http_url: Option<String>,
     /// Current thread-runtime connection state; absent when unavailable.
     #[serde(
         rename = "runtimeStatus",
