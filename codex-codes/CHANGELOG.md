@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.21] - 2026-12-04
+
+### Added
+
+- `McpServerStatus::http_url` (`httpUrl`, `Option<String>`): the full
+  configured HTTP endpoint URL for an MCP server, including path and query;
+  `None` for stdio servers and absent on older servers (openai/codex#65748).
+  Upstream wraps it in a debug-redacting `RedactedString`. On the wire it is
+  a plain string. Schema snapshots refreshed at openai/codex@b77175f. The
+  tested Codex CLI stays at 0.174.0 (latest release; #65748 is main-only).
+  The bundled `models.json` at main lists 14 slugs, all already modeled in
+  `CodexModel`. The authenticated server-side catalog was not checked.
+
 ## [0.169.20] - 2026-12-03
 
 ### Changed
