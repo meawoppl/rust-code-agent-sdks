@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.20] - 2026-12-03
+
+### Changed
+
+- `McpElicitationNumberSchema::{minimum, maximum, default}` are now
+  `Option<serde_json::Number>` instead of `Option<f64>`, so large integer
+  bounds and defaults (e.g. `9_007_199_254_740_993`) round-trip exactly
+  instead of being rounded through `f64` (openai/codex#65600). Code that
+  builds or reads these fields must convert via `serde_json::Number`
+  (`Number::from(3)`, `Number::from_f64(1.5)`, `.as_f64()`). Schema snapshots
+  refreshed at openai/codex@b5b9123.
+- Re-pinned the tested Codex CLI to 0.174.0. Its `generate-json-schema`
+  output is a strict subset of the tracked `openai/codex@main` snapshot (no
+  release-only definitions or properties); #65600 is not in the release yet.
+  The bundled `models.json` at `rust-v0.174.0` and at main lists 14 slugs,
+  all already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
 ## [0.169.19] - 2026-12-03
 
 ### Added
