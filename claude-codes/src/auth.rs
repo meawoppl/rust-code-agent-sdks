@@ -331,8 +331,20 @@ impl LoginFlow {
         Self::start_with_binary("claude", mode)
     }
 
+    /// Start a login with a `BROWSER` override scoped to the CLI child.
+    ///
+    /// A host that presents the authorization URL itself can supply a no-op
+    /// opener such as `/usr/bin/true` on Linux.
+    pub fn start_with_browser(mode: LoginMode, browser: &str) -> Result<Self> {
+        Self::spawn("claude", mode, Some(browser))
+    }
+
     /// [`start`](Self::start) with a specific CLI binary path.
     pub fn start_with_binary(binary: &str, mode: LoginMode) -> Result<Self> {
+        Self::spawn(binary, mode, None)
+    }
+
+    fn spawn(binary: &str, mode: LoginMode, browser: Option<&str>) -> Result<Self> {
         // Baseline the credentials store before the CLI can touch it.
         let creds = CredsWatch::snapshot();
         let pty = native_pty_system();
@@ -350,6 +362,9 @@ impl LoginFlow {
 
         let mut cmd = CommandBuilder::new(binary);
         cmd.args(mode.args());
+        if let Some(browser) = browser {
+            cmd.env("BROWSER", browser);
+        }
         // The crate IS the terminal on the other side of this PTY (it parses
         // OSC 8/52, strips ANSI, and speaks bracketed paste), so advertise a
         // deterministic capability surface instead of inheriting whatever
@@ -1423,6 +1438,25 @@ mod clean_exit_tests {
             }
             assert!(Instant::now() < deadline, "flow never settled");
         }
+    }
+
+    #[test]
+    fn browser_override_reaches_the_login_child() {
+        let url = "https://claude.ai/oauth/authorize?code=true&state=fake";
+        let (dir, script) = fake_cli(
+            "browser-override",
+            &format!(r#"test "$BROWSER" = /usr/bin/true && printf '%s\n' '{url}'; sleep 2"#),
+            SIGNED_IN,
+        );
+        let mut flow = LoginFlow::spawn(
+            script.to_str().unwrap(),
+            LoginMode::ClaudeAi,
+            Some("/usr/bin/true"),
+        )
+        .unwrap();
+        assert_eq!(flow.auth_url(Duration::from_secs(2)).unwrap(), url);
+        drop(flow);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
