@@ -1779,4 +1779,22 @@ mod tests {
         let msg = ServerMessage::from_json_str(line).unwrap();
         assert!(msg.is_unknown());
     }
+
+    #[test]
+    fn test_mcp_elicitation_number_schema_preserves_integer_precision() {
+        use crate::protocol_generated::types::McpElicitationNumberSchema;
+
+        let integers = serde_json::json!({
+            "type": "integer",
+            "minimum": i64::MIN + 1,
+            "maximum": u64::MAX,
+            "default": 9_007_199_254_740_993_i64,
+        });
+        let numbers =
+            serde_json::json!({"type": "number", "minimum": 1.0, "maximum": 99.5, "default": 30.0});
+        for wire in [integers, numbers] {
+            let schema: McpElicitationNumberSchema = serde_json::from_value(wire.clone()).unwrap();
+            assert_eq!(serde_json::to_value(&schema).unwrap(), wire);
+        }
+    }
 }
