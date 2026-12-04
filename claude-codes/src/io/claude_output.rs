@@ -429,6 +429,12 @@ pub struct AuthStatusMessage {
     pub output: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// The setting whose command `error` is about. Absent when there is no
+    /// `error`, when no setting holds the command, and from CLIs before
+    /// 2.1.337. Treat [`AuthErrorSource::Unknown`] as absent. Marked
+    /// `@internal` upstream.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_source: Option<AuthErrorSource>,
     pub uuid: String,
     pub session_id: String,
     /// When the process wrote this frame; see
@@ -436,6 +442,61 @@ pub struct AuthStatusMessage {
     /// (CLI 2.1.333+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub written_at: Option<String>,
+}
+
+/// [`AuthStatusMessage::error_source`] — the setting whose command failed
+/// (CLI 2.1.337+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum AuthErrorSource {
+    /// `apiKeyHelper`; `error` starts with the setting's name.
+    ApiKeyHelper,
+    /// `awsAuthRefresh`; `error` is what the command last wrote to stderr.
+    AwsAuthRefresh,
+    /// `gcpAuthRefresh`; `error` is what the command last wrote to stderr.
+    GcpAuthRefresh,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl AuthErrorSource {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::ApiKeyHelper => "apiKeyHelper",
+            Self::AwsAuthRefresh => "awsAuthRefresh",
+            Self::GcpAuthRefresh => "gcpAuthRefresh",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl std::fmt::Display for AuthErrorSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for AuthErrorSource {
+    fn from(s: &str) -> Self {
+        match s {
+            "apiKeyHelper" => Self::ApiKeyHelper,
+            "awsAuthRefresh" => Self::AwsAuthRefresh,
+            "gcpAuthRefresh" => Self::GcpAuthRefresh,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for AuthErrorSource {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for AuthErrorSource {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
