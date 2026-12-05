@@ -1678,6 +1678,29 @@ fn config_requirements_reads_login_methods_and_sandbox_implementations() {
     assert!(wire.get("allowedLoginMethods").is_none());
 }
 
+/// `ConfigRequirements.allowedModelProviders` managed allowlist
+/// (openai/codex#65776).
+#[test]
+fn config_requirements_allowed_model_providers_round_trips() {
+    use codex_codes::protocol::ConfigRequirements;
+
+    let raw = serde_json::json!({ "allowedModelProviders": ["openai", "azure"] });
+    let reqs: ConfigRequirements = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(
+        reqs.allowed_model_providers,
+        Some(vec!["openai".to_string(), "azure".to_string()])
+    );
+    assert_eq!(serde_json::to_value(&reqs).unwrap(), raw);
+
+    let none: ConfigRequirements = serde_json::from_value(serde_json::json!({
+        "allowedModelProviders": []
+    }))
+    .unwrap();
+    assert_eq!(none.allowed_model_providers, Some(vec![]));
+    let wire = serde_json::to_value(ConfigRequirements::default()).unwrap();
+    assert!(wire.get("allowedModelProviders").is_none());
+}
+
 /// `ConfigRequirements.otel` reads managed OpenTelemetry settings with their
 /// snake_case keys and externally-tagged kebab-case exporters.
 #[test]

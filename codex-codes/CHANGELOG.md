@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.22] - 2026-12-05
+
+### Added
+
+- `ConfigRequirements::allowed_model_providers` (`allowedModelProviders`,
+  `Option<Vec<String>>`): the inference provider IDs that managed policy
+  permits. An empty list permits no inference, and older servers omit the
+  field (openai/codex#65776). Schema snapshots refreshed at
+  openai/codex@363d8bc. The tested Codex CLI stays at 0.174.0 (latest
+  release; #65776 is main-only). The bundled `models.json` at main lists 14
+  slugs, all already modeled in `CodexModel`. The authenticated server-side
+  catalog was not checked.
+
 ## [0.169.21] - 2026-12-04
 
 ### Added
