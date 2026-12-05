@@ -1677,6 +1677,14 @@ pub struct ConfigRequirements {
         skip_serializing_if = "Option::is_none"
     )]
     pub allowed_login_methods: Option<Vec<ForcedLoginMethod>>,
+    /// Inference provider IDs permitted by managed policy. An empty list
+    /// permits no inference. Older servers omit this field.
+    #[serde(
+        rename = "allowedModelProviders",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub allowed_model_providers: Option<Vec<String>>,
     #[serde(
         rename = "autoReview",
         default,
