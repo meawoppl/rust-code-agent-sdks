@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.339] - 2026-12-04
+
+Tested against Claude CLI **2.1.337**. Models the 2.1.336 → 2.1.337
+stream-json drift, all of it additive. The CLI's model ids and control
+request subtypes are unchanged from 2.1.336. `--help` gained an
+`accept-program [path]` subcommand, which the crate does not wrap.
+
+### Added
+
+- `AutoModeCheckBlock` and `auto_mode_check_block` on `ResultMessage`,
+  `ApiRetryMessage` and `InformationalMessage`: where auto mode's
+  server-side check was lost in a self-hosted runner's session
+  (`refused_on_route`, `dropped_on_route`, `refused_by_api`,
+  `not_served`). A malformed value reads as absent.
+- `PermissionDenial::auto_mode_unchecked` (`AutoModeUnchecked`): auto mode
+  refused the call without a safety check (`no_check_in_session`,
+  `no_verdict`). Such a turn now ends in a `success` result with `is_error`
+  true and `errors` set, beside the final assistant text.
+- `ResultMessage::startup_failure_detail` (`StartupFailureDetail`): the
+  specific cause beside `org_config_refused`, so far
+  `ip_not_in_allowed_range`.
+- `ResultMessage::resume_refusal`: why a resume was refused, as a string.
+- `AuthStatusMessage::error_source` (`AuthErrorSource`): the setting whose
+  command `error` is about (`apiKeyHelper`, `awsAuthRefresh`,
+  `gcpAuthRefresh`).
+- `TaskEndReason::UnfinishedAtResume` and `TaskNotificationMessage::task_type`:
+  a resumed process closed a task that had no record of its end.
+- `BackgroundTaskInfo::start_time`: when this process began tracking the
+  task, in epoch ms.
+- `TurnHandoffAvailableMessage::comparison_fork_asked` and
+  `comparison_fork_deny_mark`.
+- `PromptSubmitOutcome::hook_source`: the plugin or skill whose hook ended
+  the prompt. A malformed value reads as absent.
+- `ToolMcpServer::built_in`: the desktop app or VS Code extension says it
+  owns this MCP server.
+
 ## [2.1.338] - 2026-12-03
 
 Tested against Claude CLI **2.1.336**. Models the 2.1.335 → 2.1.336
