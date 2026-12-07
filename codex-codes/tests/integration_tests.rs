@@ -1701,6 +1701,32 @@ fn config_requirements_allowed_model_providers_round_trips() {
     assert!(wire.get("allowedModelProviders").is_none());
 }
 
+/// `Turn.clientTurnId` caller-supplied turn ID (openai/codex#66236).
+#[test]
+fn turn_client_turn_id_round_trips() {
+    use codex_codes::protocol::Turn;
+
+    let raw = serde_json::json!({
+        "clientTurnId": "caller-42",
+        "id": "turn-1",
+        "items": [],
+        "status": "completed"
+    });
+    let turn: Turn = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(turn.client_turn_id.as_deref(), Some("caller-42"));
+    assert_eq!(serde_json::to_value(&turn).unwrap(), raw);
+
+    let older: Turn = serde_json::from_value(serde_json::json!({
+        "id": "turn-1",
+        "items": [],
+        "status": "completed"
+    }))
+    .unwrap();
+    assert_eq!(older.client_turn_id, None);
+    let wire = serde_json::to_value(&older).unwrap();
+    assert!(wire.get("clientTurnId").is_none());
+}
+
 /// `ConfigRequirements.otel` reads managed OpenTelemetry settings with their
 /// snake_case keys and externally-tagged kebab-case exporters.
 #[test]

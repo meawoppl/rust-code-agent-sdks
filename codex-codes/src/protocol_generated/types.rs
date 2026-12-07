@@ -10785,6 +10785,14 @@ pub struct ToolsV2 {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Turn {
+    /// Opaque identifier supplied by the caller when starting this turn, if
+    /// any. Older servers omit this field.
+    #[serde(
+        rename = "clientTurnId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub client_turn_id: Option<String>,
     #[serde(
         rename = "completedAt",
         default,
