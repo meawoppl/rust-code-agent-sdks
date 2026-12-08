@@ -6094,6 +6094,12 @@ pub enum PlanType {
     Business,
     #[serde(rename = "ent26")]
     Ent26,
+    #[serde(rename = "hc_consumption")]
+    Hc_consumption,
+    #[serde(rename = "law")]
+    Law,
+    #[serde(rename = "finserv")]
+    Finserv,
     #[serde(rename = "enterprise_cbp_automation")]
     Enterprise_cbp_automation,
     #[serde(rename = "enterprise_cbp_usage_based")]
