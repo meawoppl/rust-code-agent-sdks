@@ -1437,7 +1437,7 @@ fn image_generation_item_accepts_file_id_or_inline_result() {
 #[test]
 fn image_generation_item_carries_input_images() {
     use codex_codes::protocol::{
-        AbsolutePathBuf, GeneratedImageRef, ImageGenerationInputImage,
+        GeneratedImageRef, ImageGenerationInputImage, LegacyAppPathString,
         ThreadItem as ProtocolThreadItem, ThreadItemPayload,
     };
 
@@ -1468,7 +1468,7 @@ fn image_generation_item_carries_input_images() {
         input_images.as_deref(),
         Some(
             &[ImageGenerationInputImage {
-                path: AbsolutePathBuf("/tmp/reference.png".into()),
+                path: LegacyAppPathString("/tmp/reference.png".into()),
                 sha256: sha.clone(),
             }][..]
         )
