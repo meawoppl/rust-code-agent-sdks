@@ -3376,10 +3376,10 @@ pub enum GeneratedImageRef {
     },
 }
 
-/// A local image file successfully read for this exact image-generation request.
+/// An image file read for this request, with the path as it appears on the source computer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImageGenerationInputImage {
-    pub path: AbsolutePathBuf,
+    pub path: LegacyAppPathString,
     /// Lowercase SHA-256 of the file bytes read before image normalization.
     pub sha256: String,
 }
@@ -9214,7 +9214,7 @@ pub enum ThreadItemPayload {
             skip_serializing_if = "Option::is_none"
         )]
         image_metadata: Option<serde_json::Map<String, Value>>,
-        /// Observed local inputs for a completed generation, absent on older items.
+        /// Observed file inputs for a completed generation, absent on older items.
         #[serde(
             rename = "inputImages",
             default,
