@@ -19,6 +19,36 @@ readlink -f "$(which claude)"      # → ~/.local/share/claude/versions/<version
 Because the JS is embedded uncompressed, everything below is byte-level
 `grep -a` / Python `re` over the ELF. No unpacking required.
 
+### AOT builds have no source (CLI 2.1.339+)
+
+CLI 2.1.339 (published on npm's `next` tag, 2026-12-07) is a **Bun AOT
+build**, on every platform package. The entry module in the standalone module
+graph (`/$bunfs/root/cli`) has empty contents, and the code ships as a
+`BUNAOT01` image inside the `.bun` payload. That image holds an interned
+string table, where atoms are concatenated with no quotes or separators
+(`…current_modelresumes_deferred_toolworkspaceTrust…`), plus compiled
+functions. No `E.object({...})` / `u({...})` text survives: 2.1.337 has 7828
+`.optional()` occurrences, 2.1.339 has 2, both from Bun's runtime. Neither
+`BUN_INSPECT_PRELOAD` nor `BUN_INSPECT` has any effect on the AOT build, so
+runtime introspection is also unavailable.
+
+The extractor detects this case (a `BUNAOT01` magic inside the module-graph
+payload; the string also appears in the Bun runtime of every build, so only
+an occurrence inside the payload counts) and raises `SourcelessBundleError`.
+The drift check exits **3**, and the nightly opens an issue rather than
+soft-skipping. Until there is another data source, verify an AOT build with
+the live tier and partial evidence:
+
+- `cargo test -p claude-codes --features integration-tests` against the new
+  CLI. The wrapping audit (`live_subagent_session_is_fully_wrapped`) flags
+  any frame or field the crate drops.
+- The public Agent SDK types: `npm pack @anthropic-ai/claude-agent-sdk@0.3.<patch>`
+  for the old and new patch, then diff `package/sdk.d.ts`. These are a public
+  subset of the wire schema only. Internal fields such as `written_at` are not
+  in it.
+- A presence check: each snapshot label and key should still occur as a
+  substring of the new binary. This catches removals, not additions.
+
 ## Quick check: has anything drifted?
 
 Before the full walk-through, run the automated drift check. It extracts the
@@ -28,7 +58,7 @@ keys), and diffs against the committed snapshot at
 `claude-codes/tests/schemas/claude_stream_json_snapshot.txt`:
 
 ```bash
-python3 scripts/check_claude_schema_drift.py     # exit 0 = clean, 1 = drift, 2 = couldn't extract
+python3 scripts/check_claude_schema_drift.py     # exit 0 = clean, 1 = drift, 2 = couldn't extract, 3 = AOT build, no source
 ```
 
 The nightly `.github/workflows/claude-schema-drift.yml` runs exactly this and

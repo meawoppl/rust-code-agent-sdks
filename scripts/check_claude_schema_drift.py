@@ -36,6 +36,9 @@ the full extractor and follow `claude-codes/RESNAPSHOTTING.md`.
   1 — drift detected; the Markdown report on stdout says what changed
   2 — could not extract (no `claude` binary, or the bundle layout changed so
       the anchor/union moved — treated as a soft skip by CI, like a fetch blip)
+  3 — the CLI is a Bun AOT build with no JavaScript source (first seen on
+      2.1.339), so there is nothing to extract. Not transient: CI opens an
+      issue, because the check is blind until it gets a new data source
 """
 
 from __future__ import annotations
@@ -49,6 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from extract_claude_sdk_schemas import (  # noqa: E402
     REF_CALL,
     SchemaExtractionError,
+    SourcelessBundleError,
     extract_schemas,
     resolve_binary,
 )
@@ -274,6 +278,15 @@ def main() -> int:
         binary = resolve_binary(args.binary)
         data = binary.read_bytes()
         new_members, new = build_fingerprint(data)
+    except SourcelessBundleError as e:
+        print(
+            "# Claude schema drift check cannot run\n\n"
+            f"Could not extract schemas from `{binary}`: {e}.\n\n"
+            "The snapshot was not compared. Wire drift in this CLI build is"
+            " unchecked until the check has a source other than the bundled"
+            " JavaScript."
+        )
+        return 3
     except SchemaExtractionError as e:
         print(f"# Claude schema drift check skipped\n\nCould not extract schemas: {e}")
         return 2

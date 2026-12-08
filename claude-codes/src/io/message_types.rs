@@ -5576,6 +5576,13 @@ pub struct TaskNotificationMessage {
     /// equals it. Marked `@internal` upstream (CLI 2.1.336+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_report_note: Option<String>,
+    /// Uuids of the subagent's own assistant messages that hold its report,
+    /// as recorded in its transcript. On a `completed` run whose report was
+    /// one message, this is that message's uuid, and `summary` is its text.
+    /// 2.1.339 ships no schema text, so this is inferred from the wire and
+    /// the transcript. Absent from older CLIs (CLI 2.1.339+).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub report_message_uuids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip_transcript: Option<bool>,
     /// True for housekeeping tasks the CLI does not surface as user work;
