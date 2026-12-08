@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.340] - 2026-12-07
+
+Tested against Claude CLI **2.1.339**, which npm publishes on the `next`
+tag (`latest` is still 2.1.337).
+
+2.1.339 is a Bun AOT build on every platform. The binary carries a
+`BUNAOT01` image (interned strings and compiled functions) and no
+JavaScript source, so the zod schemas that
+`scripts/extract_claude_sdk_schemas.py` reads are no longer in it as text.
+The stream-json snapshot cannot be regenerated from this build and still
+reflects 2.1.337. The drift evidence for 2.1.339 is partial: the live
+integration suite with its wrapping audit, a diff of the public Agent SDK
+types (`@anthropic-ai/claude-agent-sdk` 0.3.337 → 0.3.339), and a check
+that every snapshot label and key still occurs in the binary. Internal
+fields that appear only in the CLI's zod schemas are unchecked for this
+release. `--help` output and the model-id set are unchanged from 2.1.337.
+
+### Added
+
+- `TaskNotificationMessage::report_message_uuids`: uuids of the subagent's
+  own assistant messages that hold its report. The live wrapping audit
+  caught it on a `completed` subagent notification. The meaning is inferred
+  from the wire and the subagent transcript, since the build ships no schema
+  text.
+
+### Changed
+
+- The schema extractor detects a source-less AOT build and raises
+  `SourcelessBundleError` instead of the generic "anchor schema not found".
+  `check_claude_schema_drift.py` exits 3 for it, and the nightly opens a
+  `claude-schema-drift` issue instead of soft-skipping. Before this, the
+  nightly would have reported a skip every night once 2.1.339 reached
+  `latest`. 2.1.337 extraction output is byte-identical.
+
+### Upstream, not modeled
+
+Public Agent SDK changes in 0.3.339 that the crate does not type:
+
+- `can_use_tool` control requests may carry `auto_mode_unchecked: true`.
+  Auto mode's safety check did not run, and an allow covers this call only.
+  `ToolPermissionRequest` does not model the other optional ask fields
+  either.
+- The `initialize` control response may carry `resumes_deferred_tool: true`.
+- `system/init` `capabilities` may list `rewind_replaces_restart_v1`. The
+  crate keeps capabilities as an open `Vec<String>`.
+- The `rename_session` control request's `source` gained `model`.
+
 ## [2.1.339] - 2026-12-04
 
 Tested against Claude CLI **2.1.337**. Models the 2.1.336 → 2.1.337

@@ -71,6 +71,7 @@ jobs:
           case "$STATUS" in
             0) echo "result=no-drift"      >> "$GITHUB_OUTPUT" ;;
             1) echo "result=drift"         >> "$GITHUB_OUTPUT" ;;
+            3) echo "result=sourceless"    >> "$GITHUB_OUTPUT" ;;
             *) echo "result=extract-skip"  >> "$GITHUB_OUTPUT" ;;
           esac
           exit 0  # don't fail the job on drift; we open an issue instead
@@ -83,13 +84,20 @@ jobs:
           cat .github/model-catalog-drift.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open or update drift issue
-        if: steps.check.outputs.result == 'drift'
+        # `sourceless` (exit 3): the CLI is a Bun AOT build with no JavaScript
+        # source, so the check cannot run at all. That does not fix itself on
+        # the next run the way an install blip does, so it gets an issue too.
+        if: steps.check.outputs.result == 'drift' || steps.check.outputs.result == 'sourceless'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Single-thread by label: at most one open drift issue at a time.
           LABEL="claude-schema-drift"
-          TITLE="claude-codes: Claude Code stream-json schema has drifted from our snapshot"
+          if [ "${{ steps.check.outputs.result }}" = "sourceless" ]; then
+            TITLE="claude-codes: Claude Code CLI ships no JavaScript source; schema drift check cannot run"
+          else
+            TITLE="claude-codes: Claude Code stream-json schema has drifted from our snapshot"
+          fi
           BODY_FILE=/tmp/claude_drift_report.md
           gh label create "$LABEL" \
             --color "5319E7" \
