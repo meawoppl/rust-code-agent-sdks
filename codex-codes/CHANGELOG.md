@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.26] - 2026-12-08
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@342ed2d. Nothing in the
+  published wire schema changed shape, so no types change:
+  - `ThreadTurnsListResponse.data` now references `ThreadTurnsListTurn`
+    upstream, which is `Turn` flattened plus an `#[experimental]`
+    `metadata` page. The published schema strips that field, so the
+    stable wire shape matches `Turn` and `data` stays `Vec<Turn>`. The
+    new `ThreadMetadataEntry`, `ThreadTurnMetadataPage`,
+    `ThreadTurnMetadataRecord` and `ThreadTurnSearchLink` definitions
+    back the metadata page and the experimental `thread/metadata/list`
+    method, neither of which is modeled (openai/codex#66420).
+  - `DynamicToolSpec` and `DynamicToolNamespaceTool` gained an optional
+    `outputSchema` (openai/codex#66371). Both definitions are
+    unreferenced in the published schema (they back the experimental
+    `dynamicTools` field), so nothing is modeled.
+- The tested Codex CLI stays at 0.174.0 (latest release; both changes
+  are main-only). The bundled `models.json` at main lists 14 slugs, all
+  already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
 ## [0.169.25] - 2026-12-08
 
 ### Added
