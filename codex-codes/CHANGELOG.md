@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.24] - 2026-12-07
+
+### Changed
+
+- **Breaking:** `ImageGenerationInputImage::path` is now
+  `LegacyAppPathString` (was `AbsolutePathBuf`). Upstream now reports the
+  path as it appears on the source computer rather than a validated local
+  absolute path (openai/codex#66311). The wire value is still a plain
+  string.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@e1bf98a. Upstream added
+  `AccountVoiceSettingsReadParams` and optional
+  `accent`/`description`/`previewUrl` on `AccountVoiceOption`
+  (openai/codex#66252). No method references either definition yet, so
+  nothing is modeled. The tested Codex CLI stays at 0.174.0 (latest
+  release; both changes are main-only). The bundled `models.json` at main
+  lists 14 slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
 ## [0.169.23] - 2026-12-07
 
 ### Added
