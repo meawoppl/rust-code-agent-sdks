@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.341] - 2026-12-08
+
+Tested against Claude CLI **2.1.340**, published on npm's `next` tag
+(`latest` is still 2.1.337). Like 2.1.339, it is a Bun AOT build with no
+JavaScript source, so the schema drift check exits 3 (issue #623) and the
+snapshot still reflects 2.1.337. The evidence for this release is the live
+integration suite with its wrapping audit, a diff of the public Agent SDK
+types (`@anthropic-ai/claude-agent-sdk` 0.3.339 → 0.3.340), and a check
+that every snapshot label and key still occurs in the binary. The
+`sdk.d.ts` wire types changed only in whitespace. `--help` output is
+unchanged from 2.1.339.
+
+### Added
+
+- `TaskStartedMessage::accepts_messages`: whether the task takes messages
+  sent to it while it runs. The live wrapping audit caught it as `true` on a
+  foreground subagent start. The meaning is inferred from the wire and the
+  CLI's internal `refusesTaskMessages` name, since the build ships no
+  schema text.
+- `BashInput::allowed_domains`: hosts a sandboxed command needs beyond the
+  sandbox's network allowlist. Only auto mode reviews and applies it.
+  Before this, the field parsed but was dropped.
+
+### Changed
+
+- `ClaudeModel::Fable1m` docs: the CLI's model ids gained
+  `claude-fable-5-2[1m]`, which is likely the new target of `fable[1m]`. No
+  variant was added, because concrete `[1m]` ids already pass through as
+  `Custom`.
+
+### Upstream, not modeled
+
+- The Monitor tool input gained `allowed_domains`, with the same meaning
+  as Bash's. The crate has no typed Monitor input.
+- Project tool results (`project_info`, `project_read`, `project_search`)
+  gained `updated_at` and `dates_notice`.
+- Managed settings gained `lockedEffortLevel`, an effort level users cannot
+  change.
+
 ## [2.1.340] - 2026-12-07
 
 Tested against Claude CLI **2.1.339**, which npm publishes on the `next`

@@ -40,6 +40,8 @@ pub enum ClaudeModel {
     /// Newest Opus with the 1M-token context beta (alias `opus[1m]`).
     Opus1m,
     /// Newest Fable with the 1M-token context beta (alias `fable[1m]`).
+    /// CLI 2.1.340 adds `claude-fable-5-2[1m]` to its model ids, which is
+    /// likely this alias's new target.
     Fable1m,
     /// Fable 5.2 (`claude-fable-5-2`), added in CLI 2.1.321 — the new
     /// first-party float target of the `fable` alias.

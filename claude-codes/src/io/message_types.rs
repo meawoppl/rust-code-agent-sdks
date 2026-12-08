@@ -5314,6 +5314,13 @@ pub struct TaskStartedMessage {
     /// (CLI 2.1.259+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ambient: Option<bool>,
+    /// Whether the task takes messages sent to it while it runs (for
+    /// example a subagent that `SendMessage` can reach). Seen as `true` on a
+    /// foreground `local_agent` start. 2.1.340 ships no schema text, so the
+    /// meaning is inferred from the wire and the CLI's internal
+    /// `refusesTaskMessages` name (CLI 2.1.340+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accepts_messages: Option<bool>,
     pub uuid: String,
 }
 
