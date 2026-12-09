@@ -1784,6 +1784,19 @@ fn config_requirements_reads_otel() {
     assert!(wire.get("otel").is_none());
 }
 
+/// The bare `"gateway"` exporter round-trips as `OtelExporter::Gateway`.
+#[test]
+fn otel_exporter_reads_gateway() {
+    use codex_codes::protocol::OtelExporter;
+
+    let exporter: OtelExporter = serde_json::from_value(serde_json::json!("gateway")).unwrap();
+    assert_eq!(exporter, OtelExporter::Gateway);
+    assert_eq!(
+        serde_json::to_value(&exporter).unwrap(),
+        serde_json::json!("gateway")
+    );
+}
+
 /// `OtelRequirements` reads the managed headers-helper settings, and a zero
 /// refresh interval is rejected like upstream's `NonZeroU64`.
 #[test]
