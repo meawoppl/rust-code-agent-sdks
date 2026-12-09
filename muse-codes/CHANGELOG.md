@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.28] - 2026-12-08
+
+Re-pin to Muse Code **1.4.28** (`1.4.28-R10562.1`, from 1.4.25-R9361.1).
+No wire drift. The stream fingerprint matches the snapshot, and an echo
+run with the same prompt emits the same 19 records, with the same payload
+types and payload key sets, as 1.4.25. The meta model catalog
+(`--list-models`) is unchanged and matches `MuseModel::known()`.
+Top-level `muse --help` drops the `mxp` subcommand, which the crate never
+wrapped. `--reasoning-effort` now defaults to `high` on Anthropic models
+that take effort (other providers still default to `none`). The crate
+passes the flag only when set, so it needs no change. The MSP
+(`muse serve`) schema gained `ReleaseCause`, `toolCall.releaseCause`,
+`outputRef` on image entries, `ResumedPrunedSubagent` and a `package`
+install arm. The crate does not model MSP.
+
 ## [1.4.25] - 2026-11-21
 
 Re-pin to Muse Code **1.4.25** (`1.4.25-R9361.1`, from 1.4.24-R9131.1).
