@@ -644,6 +644,10 @@ pub struct ResultMessage {
     ///
     /// Contains human-readable error strings (e.g., "No conversation found with session ID: ...").
     /// This allows typed access to error conditions without needing to serialize to JSON and search.
+    /// Since CLI 2.1.337 a `success` result can carry it too, with `is_error`
+    /// true beside the final assistant text, when some actions did not run
+    /// because auto mode could not check them (see
+    /// [`PermissionDenial::auto_mode_unchecked`]).
     #[serde(default)]
     pub errors: Vec<String>,
 
@@ -876,6 +880,31 @@ pub struct ResultMessage {
     /// so it stays a string. Marked `@internal` upstream (CLI 2.1.333+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code_mode_refusal: Option<String>,
+
+    /// On the zeroed result of a resume refused for another cause that a
+    /// host words for itself, as a closed value whose set upstream does not
+    /// publish, so it stays a string. Marked `@internal` upstream
+    /// (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resume_refusal: Option<String>,
+
+    /// Beside [`Self::startup_failure_reason`] `org_config_refused`: the
+    /// more specific cause, so a host can name it without parsing the text
+    /// in `errors`. Absent for every other cause and from CLIs before
+    /// 2.1.337. Marked `@internal` upstream.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub startup_failure_detail: Option<StartupFailureDetail>,
+
+    /// Where auto mode's server-side check was lost, in a self-hosted
+    /// runner's session; see
+    /// [`AutoModeCheckBlock`](super::message_types::AutoModeCheckBlock). A
+    /// malformed value reads as absent (CLI 2.1.337+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "super::message_types::deserialize_lenient_option"
+    )]
+    pub auto_mode_check_block: Option<super::message_types::AutoModeCheckBlock>,
 
     /// When the process wrote this frame; see
     /// [`SystemMessage::written_at`](crate::SystemMessage::written_at). On a
@@ -1339,6 +1368,54 @@ pub struct GarbageCollectionCounts {
     /// Heap in use after the last one, in MiB. Absent if none ran.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heap_after_mib: Option<u64>,
+}
+
+/// [`ResultMessage::startup_failure_detail`] — the more specific cause
+/// beside `startup_failure_reason` `org_config_refused` (CLI 2.1.337+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum StartupFailureDetail {
+    /// The machine running Claude Code connects from an IP address outside
+    /// the organization's allowed ranges, so a new sign-in does not help.
+    IpNotInAllowedRange,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl StartupFailureDetail {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::IpNotInAllowedRange => "ip_not_in_allowed_range",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for StartupFailureDetail {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for StartupFailureDetail {
+    fn from(s: &str) -> Self {
+        match s {
+            "ip_not_in_allowed_range" => Self::IpNotInAllowedRange,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for StartupFailureDetail {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for StartupFailureDetail {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// Why Claude Code refused to start, carried as
@@ -1826,6 +1903,63 @@ pub struct PermissionDenial {
 
     /// The unique identifier for this tool use request
     pub tool_use_id: String,
+
+    /// Set when auto mode refused the call without a safety check; it was
+    /// not judged unsafe. Absent once a retry has run or been judged
+    /// (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_mode_unchecked: Option<AutoModeUnchecked>,
+}
+
+/// [`PermissionDenial::auto_mode_unchecked`] — why auto mode refused a call
+/// without a safety check (CLI 2.1.337+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum AutoModeUnchecked {
+    /// The safety check does not run for this session.
+    NoCheckInSession,
+    /// The check gave no verdict on this call, as in an outage.
+    NoVerdict,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl AutoModeUnchecked {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::NoCheckInSession => "no_check_in_session",
+            Self::NoVerdict => "no_verdict",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for AutoModeUnchecked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for AutoModeUnchecked {
+    fn from(s: &str) -> Self {
+        match s {
+            "no_check_in_session" => Self::NoCheckInSession,
+            "no_verdict" => Self::NoVerdict,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for AutoModeUnchecked {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for AutoModeUnchecked {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// What the first stream POST of a turn was queued behind, carried as
@@ -2504,6 +2638,7 @@ mod tests {
             tool_name: "Write".to_string(),
             tool_input: serde_json::json!({"file_path": "/etc/passwd", "content": "bad"}),
             tool_use_id: "toolu_456".to_string(),
+            auto_mode_unchecked: None,
         };
 
         let json = serde_json::to_string(&denial).unwrap();

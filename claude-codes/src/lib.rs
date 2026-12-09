@@ -78,7 +78,7 @@
 //! ⚠️ **Important**: The Claude CLI protocol is unstable and evolving. This crate
 //! automatically checks your Claude CLI version and warns if it's newer than tested.
 //!
-//! Current tested version: **2.1.336**
+//! Current tested version: **2.1.340**
 //!
 //! Report compatibility issues at: <https://github.com/meawoppl/rust-claude-codes/pulls>
 //!
@@ -152,14 +152,14 @@ pub use io::{
 
 // Control protocol types for tool permission handling
 pub use io::{
-    ApplyFlagSettingsRequest, AskUserQuestionResponseError, ControlCancelRequest, ControlRequest,
-    ControlRequestMessage, ControlRequestPayload, ControlResponse, ControlResponseMessage,
-    ControlResponsePayload, GetUsageResponse, HookCallbackRequest, InitializeRequest,
-    McpMessageRequest, ModelScopedRateLimit, Permission, PermissionBehavior, PermissionDenial,
-    PermissionDestination, PermissionModeName, PermissionResult, PermissionRule,
-    PermissionSuggestion, PermissionType, ToolCaller, ToolPermissionRequest, ToolUseBlock,
-    UsageBehavior, UsageBehaviors, UsageModelUsage, UsageRateLimitWindow, UsageRateLimits,
-    UsageSession,
+    ApplyFlagSettingsRequest, AskUserQuestionResponseError, AutoModeUnchecked,
+    ControlCancelRequest, ControlRequest, ControlRequestMessage, ControlRequestPayload,
+    ControlResponse, ControlResponseMessage, ControlResponsePayload, GetUsageResponse,
+    HookCallbackRequest, InitializeRequest, McpMessageRequest, ModelScopedRateLimit, Permission,
+    PermissionBehavior, PermissionDenial, PermissionDestination, PermissionModeName,
+    PermissionResult, PermissionRule, PermissionSuggestion, PermissionType, ToolCaller,
+    ToolPermissionRequest, ToolUseBlock, UsageBehavior, UsageBehaviors, UsageModelUsage,
+    UsageRateLimitWindow, UsageRateLimits, UsageSession,
 };
 
 // System message and assistant message types
@@ -167,7 +167,7 @@ pub use io::{
     AgentNote, AgentNoteKind, AgentNoteTarget, ApiErrorBodyKind, ApiErrorCut, ApiErrorHoldWording,
     ApiErrorMedia, ApiErrorMediaReason, ApiErrorParams, ApiErrorProvider, ApiErrorRefusal,
     ApiErrorRemedy, ApiKeySource, ApiRetryMessage, ApiRetryNoResponse, ArtifactReadVersion,
-    AssistantErrorKind, AutoModeRule, AutoModeRuleList, BackgroundTaskInfo,
+    AssistantErrorKind, AutoModeCheckBlock, AutoModeRule, AutoModeRuleList, BackgroundTaskInfo,
     BackgroundTasksChangedMessage, BatchToolUse, ClientThinking, CloudSessionDeltaMessage,
     CodeChangePublishedMessage, CommandInfo, CommandsChangedMessage, CompactBoundaryMessage,
     CompactMetadata, CompactionTrigger, ConnectorFilesSaved, ContextAgent, ContextCategory,
@@ -211,8 +211,8 @@ pub use io::{
 
 // Additional top-level output message wrappers
 pub use io::{
-    AbandonedBlocks, AuthStatusMessage, CommandLifecycleMessage, CommandLifecycleState,
-    CommandWakeupSource, ConversationResetMessage, ConversationResetTrigger,
+    AbandonedBlocks, AuthErrorSource, AuthStatusMessage, CommandLifecycleMessage,
+    CommandLifecycleState, CommandWakeupSource, ConversationResetMessage, ConversationResetTrigger,
     PromptSuggestionMessage, StreamEventMessage, SubagentRetry, ToolProgressMessage,
     ToolUseSummaryMessage,
 };
@@ -235,10 +235,10 @@ pub use io::{
     MemoryCheckDetail, MemoryCheckHold, MemoryCheckWait, MessageNormalizationDetail,
     MessageUndelivered, ProcessGarbageCollections, ProcessStateTime, ProcessTurnStates,
     RequestBuildDetail, RestoredRewind, ResumeStoreConfirmDetail, RunnerExit, RunnerExitPhase,
-    ServerToolUse, StartupFailureReason, StreamPostQueuedBehind, SubagentKillCounts,
-    SubagentRefusalCounts, SubagentResult, SubagentSpawnRequests, SubagentStats, SubagentToolStats,
-    SubagentUsageRollup, ToolHold, ToolHoldDetail, ToolHoldEnd, ToolSchemaBuildDetail,
-    TouchCompareCounts, TurnStartResumeKind, UsageInfo,
+    ServerToolUse, StartupFailureDetail, StartupFailureReason, StreamPostQueuedBehind,
+    SubagentKillCounts, SubagentRefusalCounts, SubagentResult, SubagentSpawnRequests,
+    SubagentStats, SubagentToolStats, SubagentUsageRollup, ToolHold, ToolHoldDetail, ToolHoldEnd,
+    ToolSchemaBuildDetail, TouchCompareCounts, TurnStartResumeKind, UsageInfo,
 };
 
 // Typed tool input types

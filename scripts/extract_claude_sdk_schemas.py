@@ -29,7 +29,9 @@ The extraction logic is also importable — `extract_schemas(data)` powers
 `scripts/check_claude_schema_drift.py`.
 
 Exits 0 on success, 1 if the anchor or union cannot be located (usually
-means the bundle layout changed — see claude-codes/RESNAPSHOTTING.md).
+means the bundle layout changed — see claude-codes/RESNAPSHOTTING.md). A
+binary with no JavaScript source at all (a Bun AOT build, first seen on CLI
+2.1.339) fails with its own message, since a pattern update cannot fix it.
 """
 
 from __future__ import annotations
@@ -165,6 +167,44 @@ class SchemaExtractionError(RuntimeError):
     """The bundle layout changed and an anchor/union could not be located."""
 
 
+class SourcelessBundleError(SchemaExtractionError):
+    """The binary carries a Bun AOT image instead of JavaScript source.
+
+    CLI 2.1.339 (npm `next`) is the first build like this: the standalone
+    module graph's entry module has empty contents, and the code ships as a
+    `BUNAOT01` image of interned strings and compiled functions. The zod
+    definitions this script reads no longer exist as text, so no pattern
+    update can recover them. Unlike an ordinary layout change, this is not a
+    transient failure, and the drift check reports it as such.
+    """
+
+
+# Bun appends a standalone module graph to compiled executables. It ends with
+# a 32-byte `Offsets` struct (`byte_count: u64` first) and then this trailer;
+# the payload is the `byte_count` bytes before `Offsets`.
+BUN_GRAPH_TRAILER = b"\n---- Bun! ----\n"
+# Magic of the ahead-of-time image Bun embeds when the build ships no source.
+BUN_AOT_MAGIC = b"BUNAOT01"
+
+
+def aot_image_offset(data: bytes) -> int | None:
+    """Offset of a Bun AOT image inside the standalone payload, if any.
+
+    `BUNAOT01` also appears as a plain string in the Bun runtime of every
+    build (20 times on CLI 2.1.337), so only an occurrence inside the module
+    graph payload counts.
+    """
+    trailer = data.rfind(BUN_GRAPH_TRAILER)
+    if trailer < 32:
+        return None
+    byte_count = int.from_bytes(data[trailer - 32 : trailer - 24], "little")
+    start = trailer - 32 - byte_count
+    if start < 0:
+        return None
+    hit = data.find(BUN_AOT_MAGIC, start, trailer)
+    return hit if hit >= 0 else None
+
+
 def resolve_binary(arg: str | None) -> Path:
     if arg:
         return Path(arg)
@@ -293,11 +333,20 @@ def extract_schemas(data: bytes) -> Extraction:
     """Extract the SDK output union and every reachable schema.
 
     Discovers the minified lazy/zod aliases from the `rate_limit_event`
-    anchor, then walks the union. Raises [`SchemaExtractionError`] if no
-    anchor is found or no candidate alias pair yields the union.
+    anchor, then walks the union. Raises [`SourcelessBundleError`] if the
+    binary is an AOT build with no JavaScript source, and
+    [`SchemaExtractionError`] if no anchor is found or no candidate alias
+    pair yields the union.
     """
     candidates = discover_aliases(data)
     if not candidates:
+        aot = aot_image_offset(data)
+        if aot is not None:
+            raise SourcelessBundleError(
+                f"the CLI ships a Bun AOT image ({BUN_AOT_MAGIC.decode()} at byte {aot})"
+                " instead of JavaScript source, so its zod schemas are not in the"
+                " binary as text; see claude-codes/RESNAPSHOTTING.md"
+            )
         raise SchemaExtractionError(
             "rate_limit_event anchor schema not found — bundle layout changed?"
         )

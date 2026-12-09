@@ -1437,7 +1437,7 @@ fn image_generation_item_accepts_file_id_or_inline_result() {
 #[test]
 fn image_generation_item_carries_input_images() {
     use codex_codes::protocol::{
-        AbsolutePathBuf, GeneratedImageRef, ImageGenerationInputImage,
+        GeneratedImageRef, ImageGenerationInputImage, LegacyAppPathString,
         ThreadItem as ProtocolThreadItem, ThreadItemPayload,
     };
 
@@ -1468,7 +1468,7 @@ fn image_generation_item_carries_input_images() {
         input_images.as_deref(),
         Some(
             &[ImageGenerationInputImage {
-                path: AbsolutePathBuf("/tmp/reference.png".into()),
+                path: LegacyAppPathString("/tmp/reference.png".into()),
                 sha256: sha.clone(),
             }][..]
         )
@@ -1678,6 +1678,55 @@ fn config_requirements_reads_login_methods_and_sandbox_implementations() {
     assert!(wire.get("allowedLoginMethods").is_none());
 }
 
+/// `ConfigRequirements.allowedModelProviders` managed allowlist
+/// (openai/codex#65776).
+#[test]
+fn config_requirements_allowed_model_providers_round_trips() {
+    use codex_codes::protocol::ConfigRequirements;
+
+    let raw = serde_json::json!({ "allowedModelProviders": ["openai", "azure"] });
+    let reqs: ConfigRequirements = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(
+        reqs.allowed_model_providers,
+        Some(vec!["openai".to_string(), "azure".to_string()])
+    );
+    assert_eq!(serde_json::to_value(&reqs).unwrap(), raw);
+
+    let none: ConfigRequirements = serde_json::from_value(serde_json::json!({
+        "allowedModelProviders": []
+    }))
+    .unwrap();
+    assert_eq!(none.allowed_model_providers, Some(vec![]));
+    let wire = serde_json::to_value(ConfigRequirements::default()).unwrap();
+    assert!(wire.get("allowedModelProviders").is_none());
+}
+
+/// `Turn.clientTurnId` caller-supplied turn ID (openai/codex#66236).
+#[test]
+fn turn_client_turn_id_round_trips() {
+    use codex_codes::protocol::Turn;
+
+    let raw = serde_json::json!({
+        "clientTurnId": "caller-42",
+        "id": "turn-1",
+        "items": [],
+        "status": "completed"
+    });
+    let turn: Turn = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(turn.client_turn_id.as_deref(), Some("caller-42"));
+    assert_eq!(serde_json::to_value(&turn).unwrap(), raw);
+
+    let older: Turn = serde_json::from_value(serde_json::json!({
+        "id": "turn-1",
+        "items": [],
+        "status": "completed"
+    }))
+    .unwrap();
+    assert_eq!(older.client_turn_id, None);
+    let wire = serde_json::to_value(&older).unwrap();
+    assert!(wire.get("clientTurnId").is_none());
+}
+
 /// `ConfigRequirements.otel` reads managed OpenTelemetry settings with their
 /// snake_case keys and externally-tagged kebab-case exporters.
 #[test]
@@ -1733,6 +1782,19 @@ fn config_requirements_reads_otel() {
 
     let wire = serde_json::to_value(ConfigRequirements::default()).unwrap();
     assert!(wire.get("otel").is_none());
+}
+
+/// The bare `"gateway"` exporter round-trips as `OtelExporter::Gateway`.
+#[test]
+fn otel_exporter_reads_gateway() {
+    use codex_codes::protocol::OtelExporter;
+
+    let exporter: OtelExporter = serde_json::from_value(serde_json::json!("gateway")).unwrap();
+    assert_eq!(exporter, OtelExporter::Gateway);
+    assert_eq!(
+        serde_json::to_value(&exporter).unwrap(),
+        serde_json::json!("gateway")
+    );
 }
 
 /// `OtelRequirements` reads the managed headers-helper settings, and a zero

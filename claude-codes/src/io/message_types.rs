@@ -877,6 +877,13 @@ pub struct ToolMcpServer {
     /// wording.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opens_mcp_app: Option<bool>,
+    /// Only on tool hook inputs: Claude Desktop or the VS Code extension
+    /// started this session and says this server is its own. Some of these
+    /// servers run commands or control the computer, so check `name` and
+    /// `tool_name` too before allowing a call. Absence means unknown
+    /// (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub built_in: Option<bool>,
 }
 
 /// [`ToolResultMeta::refused_by`] — what refused a tool call with nobody
@@ -929,6 +936,73 @@ impl Serialize for ToolRefusedBy {
 }
 
 impl<'de> Deserialize<'de> for ToolRefusedBy {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
+}
+
+/// Where auto mode's server-side check was lost, or may have been. Only in
+/// a self-hosted runner's session. Carried on a result whose `api_error` is
+/// `check_refused_on_route`, on `system/api_retry` from the third such
+/// server error in a row, on the `system/informational` line tagged
+/// `auto_mode_no_server_check`, and on the first result after a call that
+/// nothing could check. It is a guess: use it to choose words, never to
+/// allow or switch off anything. Treat [`AutoModeCheckBlock::Unknown`] as
+/// absent. Marked `@internal` upstream (CLI 2.1.337+).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum AutoModeCheckBlock {
+    /// A request that carried the check was refused or failed with no API
+    /// request id, or the API refused it as it does when the check's header
+    /// does not reach it.
+    RefusedOnRoute,
+    /// A response came with no result of the check.
+    DroppedOnRoute,
+    /// Any other refusal of the check that carried the API's request id.
+    RefusedByApi,
+    /// The server said that it does not run the check for this session.
+    NotServed,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl AutoModeCheckBlock {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::RefusedOnRoute => "refused_on_route",
+            Self::DroppedOnRoute => "dropped_on_route",
+            Self::RefusedByApi => "refused_by_api",
+            Self::NotServed => "not_served",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for AutoModeCheckBlock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for AutoModeCheckBlock {
+    fn from(s: &str) -> Self {
+        match s {
+            "refused_on_route" => Self::RefusedOnRoute,
+            "dropped_on_route" => Self::DroppedOnRoute,
+            "refused_by_api" => Self::RefusedByApi,
+            "not_served" => Self::NotServed,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for AutoModeCheckBlock {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for AutoModeCheckBlock {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let s = String::deserialize(deserializer)?;
         Ok(Self::from(s.as_str()))
@@ -1106,7 +1180,7 @@ impl<'de> Deserialize<'de> for ToolCallEnded {
 
 /// Deserializes an optional field the CLI declares with `.catch(undefined)`:
 /// a value that does not parse reads as absent instead of failing the frame.
-fn deserialize_lenient_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+pub(crate) fn deserialize_lenient_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
     D: Deserializer<'de>,
     T: serde::de::DeserializeOwned,
@@ -3411,6 +3485,15 @@ pub struct ApiRetryMessage {
     /// session budget (CLI 2.1.261+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_response: Option<ApiRetryNoResponse>,
+    /// From the third server error in a row of one model call that lost
+    /// auto mode's check; see [`AutoModeCheckBlock`]. A malformed value
+    /// reads as absent (CLI 2.1.337+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub auto_mode_check_block: Option<AutoModeCheckBlock>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uuid: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3703,6 +3786,11 @@ pub struct BackgroundTaskInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subagent_type: Option<String>,
     pub description: String,
+    /// When this process began tracking the task, in epoch ms, for a client
+    /// that never saw its `task_started`. A resume keeps it. Marked
+    /// `@internal` upstream (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_time: Option<i64>,
     /// `task_id` of the subagent task that launched this one; see
     /// [`TaskStartedMessage::parent_task_id`] (CLI 2.1.292+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4062,6 +4150,15 @@ pub struct InformationalMessage {
         deserialize_with = "deserialize_lenient_option"
     )]
     pub agent_note: Option<AgentNote>,
+    /// On the line tagged `auto_mode_no_server_check`: where auto mode's
+    /// server-side check was lost; see [`AutoModeCheckBlock`]. A malformed
+    /// value reads as absent (CLI 2.1.337+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub auto_mode_check_block: Option<AutoModeCheckBlock>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uuid: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4252,6 +4349,18 @@ pub struct PromptSubmitOutcome {
     /// Untrusted and can quote the prompt, so render it as plain text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// The plugin or skill whose hook it was: `plugin:<name>`, `plugin`,
+    /// `skill:<name>` or `skill`. Sent only with kind `blocked_by_hook` or
+    /// `stopped_by_hook`, or with `no_verdict_kind` `hook_failed` or
+    /// `hook_timed_out`. The author chose the name, so show it as plain text
+    /// set apart as a name. A malformed value reads as absent
+    /// (CLI 2.1.337+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub hook_source: Option<String>,
 }
 
 /// [`PromptSubmitOutcome::kind`] — what ended a submitted prompt.
@@ -5205,6 +5314,13 @@ pub struct TaskStartedMessage {
     /// (CLI 2.1.259+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ambient: Option<bool>,
+    /// Whether the task takes messages sent to it while it runs (for
+    /// example a subagent that `SendMessage` can reach). Seen as `true` on a
+    /// foreground `local_agent` start. 2.1.340 ships no schema text, so the
+    /// meaning is inferred from the wire and the CLI's internal
+    /// `refusesTaskMessages` name (CLI 2.1.340+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accepts_messages: Option<bool>,
     pub uuid: String,
 }
 
@@ -5375,6 +5491,12 @@ pub struct TaskNotificationMessage {
     /// ordinary completion, failure, or stop (CLI 2.1.273+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<TaskEndReason>,
+    /// The task's type, as on `task_started`. Only with reason
+    /// `unfinished_at_resume`, where this process sent no `task_started`:
+    /// `local_agent` or `local_workflow`. Absent for a shell command or a
+    /// Monitor (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_type: Option<String>,
     pub summary: String,
     /// `true` when `summary` is the final report of a subagent that nothing
     /// waits for, with no review to come: show it as the report. A later
@@ -5461,6 +5583,13 @@ pub struct TaskNotificationMessage {
     /// equals it. Marked `@internal` upstream (CLI 2.1.336+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_report_note: Option<String>,
+    /// Uuids of the subagent's own assistant messages that hold its report,
+    /// as recorded in its transcript. On a `completed` run whose report was
+    /// one message, this is that message's uuid, and `summary` is its text.
+    /// 2.1.339 ships no schema text, so this is inferred from the wire and
+    /// the transcript. Absent from older CLIs (CLI 2.1.339+).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub report_message_uuids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip_transcript: Option<bool>,
     /// True for housekeeping tasks the CLI does not surface as user work;
@@ -6011,13 +6140,19 @@ impl<'de> Deserialize<'de> for DevIntentTrigger {
 }
 
 /// Why a [`TaskNotificationMessage`] ended other than through an ordinary
-/// completion, failure, or stop. Open set: unrecognized values deserialize
-/// to [`TaskEndReason::Unknown`].
+/// completion, failure, or stop: set only when a resumed process closed the
+/// task. Open set: unrecognized values deserialize to
+/// [`TaskEndReason::Unknown`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TaskEndReason {
     /// The worker process restarted and the resumed process found the task
     /// orphaned (always with status `stopped`).
     WorkerRestart,
+    /// A resumed process found, in the transcript, a task with no record of
+    /// its end and closed it (status `stopped` or `failed`). The task may
+    /// have stopped earlier with no record. Claude Code starts no turn for
+    /// this row (CLI 2.1.337+).
+    UnfinishedAtResume,
     /// A reason not yet known to this version of the crate.
     Unknown(String),
 }
@@ -6026,6 +6161,7 @@ impl TaskEndReason {
     pub fn as_str(&self) -> &str {
         match self {
             Self::WorkerRestart => "worker_restart",
+            Self::UnfinishedAtResume => "unfinished_at_resume",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -6041,6 +6177,7 @@ impl From<&str> for TaskEndReason {
     fn from(s: &str) -> Self {
         match s {
             "worker_restart" => Self::WorkerRestart,
+            "unfinished_at_resume" => Self::UnfinishedAtResume,
             other => Self::Unknown(other.to_string()),
         }
     }
@@ -6155,6 +6292,18 @@ pub struct TurnHandoffAvailableMessage {
     /// other worker (CLI 2.1.327+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comparison_fork: Option<bool>,
+    /// Present, and true, only beside `comparison_fork`, on a worker that
+    /// runs a turn a second time when Claude Code Remote sends it the
+    /// unstored `comparison_fork_asked` event; any other worker ignores
+    /// that event. Marked `@internal` upstream (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison_fork_asked: Option<bool>,
+    /// Present, and true, only beside `comparison_fork_asked`: the worker's
+    /// serving run reads a `comparison_fork_deny` event in a turn call's
+    /// answer and refuses the tool call it names before any hook runs.
+    /// Marked `@internal` upstream (CLI 2.1.337+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison_fork_deny_mark: Option<bool>,
     pub uuid: String,
     pub session_id: String,
     #[serde(flatten, default, skip_serializing_if = "serde_json::Map::is_empty")]

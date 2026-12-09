@@ -7423,8 +7423,26 @@
       },
       "AccountVoiceOption": {
         "properties": {
+          "accent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "name": {
             "type": "string"
+          },
+          "previewUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "voice": {
             "type": "string"
@@ -7434,6 +7452,17 @@
           "name",
           "voice"
         ],
+        "type": "object"
+      },
+      "AccountVoiceSettingsReadParams": {
+        "properties": {
+          "spokenLanguage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "ActivePermissionProfile": {
@@ -10817,6 +10846,16 @@
               "null"
             ]
           },
+          "allowedModelProviders": {
+            "description": "Permitted inference provider IDs. An empty list permits no inference.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "allowedPermissionProfiles": {
             "additionalProperties": {
               "type": "boolean"
@@ -11799,6 +11838,9 @@
               "name": {
                 "type": "string"
               },
+              "outputSchema": {
+                "description": "JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode."
+              },
               "type": {
                 "enum": [
                   "function"
@@ -11831,6 +11873,9 @@
               "inputSchema": true,
               "name": {
                 "type": "string"
+              },
+              "outputSchema": {
+                "description": "JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode."
               },
               "type": {
                 "enum": [
@@ -14996,10 +15041,10 @@
         ]
       },
       "ImageGenerationInputImage": {
-        "description": "A local image file successfully read for this exact image-generation request.",
+        "description": "An image file read for this request, with the path as it appears on the source computer.",
         "properties": {
           "path": {
-            "$ref": "#/definitions/v2/AbsolutePathBuf"
+            "$ref": "#/definitions/v2/LegacyAppPathString"
           },
           "sha256": {
             "description": "Lowercase SHA-256 of the file bytes read before image normalization.",
@@ -17756,6 +17801,13 @@
             "type": "string"
           },
           {
+            "description": "Binary OTLP/HTTP to the managed inference gateway using its saved OAuth login.",
+            "enum": [
+              "gateway"
+            ],
+            "type": "string"
+          },
+          {
             "additionalProperties": false,
             "properties": {
               "otlp-http": {
@@ -18204,6 +18256,9 @@
           "self_serve_business_usage_based",
           "business",
           "ent26",
+          "hc_consumption",
+          "law",
+          "finserv",
           "enterprise_cbp_automation",
           "enterprise_cbp_usage_based",
           "enterprise",
@@ -25015,7 +25070,7 @@
                 "type": "object"
               },
               "inputImages": {
-                "description": "Observed local inputs for a completed generation, absent on older items.",
+                "description": "Observed file inputs for a completed generation, absent on older items.",
                 "items": {
                   "$ref": "#/definitions/v2/ImageGenerationInputImage"
                 },
@@ -25549,6 +25604,34 @@
           "disabled"
         ],
         "type": "string"
+      },
+      "ThreadMetadataEntry": {
+        "properties": {
+          "firstSeenOrdinal": {
+            "description": "Rollout ordinal of the originating item or completion event.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "record": {
+            "$ref": "#/definitions/v2/ThreadTurnMetadataRecord"
+          },
+          "sourceItemId": {
+            "description": "Original history item for disclosure. Null for facts captured at turn completion.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turnId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstSeenOrdinal",
+          "record",
+          "turnId"
+        ],
+        "type": "object"
       },
       "ThreadMetadataGitInfoUpdateParams": {
         "properties": {
@@ -27874,6 +27957,176 @@
         "title": "ThreadTokenUsageUpdatedNotification",
         "type": "object"
       },
+      "ThreadTurnMetadataPage": {
+        "description": "A page of facts. Multiple entries can refer to the same original item.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/definitions/v2/ThreadMetadataEntry"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Continue with `thread/metadata/list` in the same scope. Null marks the end.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "ThreadTurnMetadataRecord": {
+        "oneOf": [
+          {
+            "properties": {
+              "clientId": {
+                "description": "Original message ID supplied by the client, only at content index zero.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "contentIndex": {
+                "format": "uint32",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "input": {
+                "$ref": "#/definitions/v2/UserInput"
+              },
+              "type": {
+                "enum": [
+                  "steer"
+                ],
+                "title": "SteerThreadTurnMetadataRecordType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "contentIndex",
+              "input",
+              "type"
+            ],
+            "title": "SteerThreadTurnMetadataRecord",
+            "type": "object"
+          },
+          {
+            "description": "Read the original steering input at this index for preview bytes.",
+            "properties": {
+              "clientId": {
+                "description": "Original message ID supplied by the client, only at content index zero.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "contentIndex": {
+                "format": "uint32",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "type": {
+                "enum": [
+                  "steerInlineImage"
+                ],
+                "title": "SteerInlineImageThreadTurnMetadataRecordType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "contentIndex",
+              "type"
+            ],
+            "title": "SteerInlineImageThreadTurnMetadataRecord",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/v2/LegacyAppPathString"
+              },
+              "type": {
+                "enum": [
+                  "attachment"
+                ],
+                "title": "AttachmentThreadTurnMetadataRecordType",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "type"
+            ],
+            "title": "AttachmentThreadTurnMetadataRecord",
+            "type": "object"
+          },
+          {
+            "description": "Search occurrences and result links can span multiple entries for the same item.",
+            "properties": {
+              "links": {
+                "items": {
+                  "$ref": "#/definitions/v2/ThreadTurnSearchLink"
+                },
+                "type": "array"
+              },
+              "queries": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "query": {
+                "description": "The search action's singular query, carried only on the item's first record.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "webSearch"
+                ],
+                "title": "WebSearchThreadTurnMetadataRecordType",
+                "type": "string"
+              },
+              "viewedUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "links",
+              "queries",
+              "type"
+            ],
+            "title": "WebSearchThreadTurnMetadataRecord",
+            "type": "object"
+          }
+        ]
+      },
+      "ThreadTurnSearchLink": {
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "ThreadTurnsListParams": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "properties": {
@@ -27893,7 +28146,7 @@
                 "type": "null"
               }
             ],
-            "description": "How much item detail to include for each returned turn; defaults to summary."
+            "description": "How much item detail to include for each returned turn; defaults to summary. With experimental API enabled, summary turns can also carry saved metadata."
           },
           "limit": {
             "description": "Optional turn page size.",
@@ -27937,7 +28190,7 @@
           },
           "data": {
             "items": {
-              "$ref": "#/definitions/v2/Turn"
+              "$ref": "#/definitions/v2/ThreadTurnsListTurn"
             },
             "type": "array"
           },
@@ -27953,6 +28206,88 @@
           "data"
         ],
         "title": "ThreadTurnsListResponse",
+        "type": "object"
+      },
+      "ThreadTurnsListTurn": {
+        "properties": {
+          "clientTurnId": {
+            "description": "Opaque identifier supplied by the caller when starting this turn, if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "description": "Unix timestamp (in seconds) when the turn completed.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "durationMs": {
+            "description": "Duration between turn start and completion in milliseconds, if known.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/v2/TurnError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Error associated with a failed or interrupted turn."
+          },
+          "id": {
+            "description": "Identifier for this turn. Codex-generated turn IDs are UUIDv7.",
+            "type": "string"
+          },
+          "items": {
+            "description": "Thread items currently included in this turn payload.",
+            "items": {
+              "$ref": "#/definitions/v2/ThreadItem"
+            },
+            "type": "array"
+          },
+          "itemsView": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/v2/TurnItemsView"
+              }
+            ],
+            "default": "full",
+            "description": "Describes how much of `items` has been loaded for this turn."
+          },
+          "rootTurnId": {
+            "description": "ID of the first turn in the chain of work that led to this turn. Pass this as `rootTurnId` when starting work on behalf of this turn. May be null in older history or a `review/start` response.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "description": "Unix timestamp (in seconds) when the turn started.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/definitions/v2/TurnStatus"
+          }
+        },
+        "required": [
+          "id",
+          "items",
+          "status"
+        ],
         "type": "object"
       },
       "ThreadUnarchiveParams": {
@@ -28296,6 +28631,13 @@
       },
       "Turn": {
         "properties": {
+          "clientTurnId": {
+            "description": "Opaque identifier supplied by the caller when starting this turn, if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "completedAt": {
             "description": "Unix timestamp (in seconds) when the turn completed.",
             "format": "int64",

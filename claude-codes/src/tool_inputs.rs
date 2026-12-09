@@ -50,6 +50,14 @@ pub struct BashInput {
     /// Whether to run the command in the background
     #[serde(skip_serializing_if = "Option::is_none")]
     pub run_in_background: Option<bool>,
+
+    /// Hosts a sandboxed command needs that the sandbox's network allowlist
+    /// does not already cover: domains, wildcards (`*.example.org`), or
+    /// addresses, each with an optional `:port`. Auto mode reviews the list
+    /// with the command and, if approved, applies it to this one command;
+    /// other modes ignore it. At most 100 entries (CLI 2.1.340+).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowed_domains: Option<Vec<String>>,
 }
 
 /// Input for the Read tool - reads file contents.
@@ -1184,6 +1192,26 @@ mod tests {
     }
 
     #[test]
+    fn test_bash_input_allowed_domains() {
+        let json = serde_json::json!({
+            "command": "npm install",
+            "allowed_domains": ["registry.npmjs.org", "*.pythonhosted.org:443"]
+        });
+
+        let input: ToolInput = serde_json::from_value(json).unwrap();
+        let ToolInput::Bash(bash) = input else {
+            panic!("expected Bash input");
+        };
+        assert_eq!(
+            bash.allowed_domains,
+            Some(vec![
+                "registry.npmjs.org".to_string(),
+                "*.pythonhosted.org:443".to_string()
+            ])
+        );
+    }
+
+    #[test]
     fn test_read_input_parsing() {
         let json = serde_json::json!({
             "file_path": "/home/user/test.rs",
@@ -1393,6 +1421,7 @@ mod tests {
             description: Some("Test command".to_string()),
             timeout: Some(5000),
             run_in_background: None,
+            allowed_domains: Some(vec!["registry.npmjs.org".to_string()]),
         };
 
         let tool_input: ToolInput = original.clone().into();

@@ -183,6 +183,7 @@ fn tool_result_meta_carries_mcp_server() {
             name: "figma".into(),
             source: "agent".into(),
             opens_mcp_app: Some(true),
+            built_in: None,
         })
     );
 

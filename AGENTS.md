@@ -24,7 +24,7 @@ drift signal:
 python3 scripts/extract_claude_sdk_schemas.py -o /tmp/claude_sdk_schemas.txt
 
 # Automated drift check against the committed snapshot (wire labels + top-level fields):
-python3 scripts/check_claude_schema_drift.py           # exit 0 clean / 1 drift / 2 skip
+python3 scripts/check_claude_schema_drift.py           # exit 0 clean / 1 drift / 2 skip / 3 AOT build, no source
 python3 scripts/check_claude_schema_drift.py --update   # accept a new snapshot
 ```
 

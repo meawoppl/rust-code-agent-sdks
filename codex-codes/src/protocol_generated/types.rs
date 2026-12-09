@@ -1677,6 +1677,14 @@ pub struct ConfigRequirements {
         skip_serializing_if = "Option::is_none"
     )]
     pub allowed_login_methods: Option<Vec<ForcedLoginMethod>>,
+    /// Inference provider IDs permitted by managed policy. An empty list
+    /// permits no inference. Older servers omit this field.
+    #[serde(
+        rename = "allowedModelProviders",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub allowed_model_providers: Option<Vec<String>>,
     #[serde(
         rename = "autoReview",
         default,
@@ -3368,10 +3376,10 @@ pub enum GeneratedImageRef {
     },
 }
 
-/// A local image file successfully read for this exact image-generation request.
+/// An image file read for this request, with the path as it appears on the source computer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImageGenerationInputImage {
-    pub path: AbsolutePathBuf,
+    pub path: LegacyAppPathString,
     /// Lowercase SHA-256 of the file bytes read before image normalization.
     pub sha256: String,
 }
@@ -5809,6 +5817,9 @@ pub enum NonSteerableTurnKind {
 pub enum OtelExporter {
     None,
     Statsig,
+    /// Binary OTLP/HTTP to the managed inference gateway using its saved
+    /// OAuth login.
+    Gateway,
     OtlpHttp {
         endpoint: String,
         /// Header names are retained; values are redacted by the server.
@@ -6086,6 +6097,12 @@ pub enum PlanType {
     Business,
     #[serde(rename = "ent26")]
     Ent26,
+    #[serde(rename = "hc_consumption")]
+    Hc_consumption,
+    #[serde(rename = "law")]
+    Law,
+    #[serde(rename = "finserv")]
+    Finserv,
     #[serde(rename = "enterprise_cbp_automation")]
     Enterprise_cbp_automation,
     #[serde(rename = "enterprise_cbp_usage_based")]
@@ -9206,7 +9223,7 @@ pub enum ThreadItemPayload {
             skip_serializing_if = "Option::is_none"
         )]
         image_metadata: Option<serde_json::Map<String, Value>>,
-        /// Observed local inputs for a completed generation, absent on older items.
+        /// Observed file inputs for a completed generation, absent on older items.
         #[serde(
             rename = "inputImages",
             default,
@@ -10777,6 +10794,14 @@ pub struct ToolsV2 {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Turn {
+    /// Opaque identifier supplied by the caller when starting this turn, if
+    /// any. Older servers omit this field.
+    #[serde(
+        rename = "clientTurnId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub client_turn_id: Option<String>,
     #[serde(
         rename = "completedAt",
         default,

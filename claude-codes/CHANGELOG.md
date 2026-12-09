@@ -5,9 +5,131 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.1.340] - 2026-12-04
+## [2.1.342] - 2026-12-09
 
 - Add a child-scoped browser override for Claude login hosts that present the authorization URL themselves.
+
+## [2.1.341] - 2026-12-08
+
+Tested against Claude CLI **2.1.340**, published on npm's `next` tag
+(`latest` is still 2.1.337). Like 2.1.339, it is a Bun AOT build with no
+JavaScript source, so the schema drift check exits 3 (issue #623) and the
+snapshot still reflects 2.1.337. The evidence for this release is the live
+integration suite with its wrapping audit, a diff of the public Agent SDK
+types (`@anthropic-ai/claude-agent-sdk` 0.3.339 → 0.3.340), and a check
+that every snapshot label and key still occurs in the binary. The
+`sdk.d.ts` wire types changed only in whitespace. `--help` output is
+unchanged from 2.1.339.
+
+### Added
+
+- `TaskStartedMessage::accepts_messages`: whether the task takes messages
+  sent to it while it runs. The live wrapping audit caught it as `true` on a
+  foreground subagent start. The meaning is inferred from the wire and the
+  CLI's internal `refusesTaskMessages` name, since the build ships no
+  schema text.
+- `BashInput::allowed_domains`: hosts a sandboxed command needs beyond the
+  sandbox's network allowlist. Only auto mode reviews and applies it.
+  Before this, the field parsed but was dropped.
+
+### Changed
+
+- `ClaudeModel::Fable1m` docs: the CLI's model ids gained
+  `claude-fable-5-2[1m]`, which is likely the new target of `fable[1m]`. No
+  variant was added, because concrete `[1m]` ids already pass through as
+  `Custom`.
+
+### Upstream, not modeled
+
+- The Monitor tool input gained `allowed_domains`, with the same meaning
+  as Bash's. The crate has no typed Monitor input.
+- Project tool results (`project_info`, `project_read`, `project_search`)
+  gained `updated_at` and `dates_notice`.
+- Managed settings gained `lockedEffortLevel`, an effort level users cannot
+  change.
+
+## [2.1.340] - 2026-12-07
+
+Tested against Claude CLI **2.1.339**, which npm publishes on the `next`
+tag (`latest` is still 2.1.337).
+
+2.1.339 is a Bun AOT build on every platform. The binary carries a
+`BUNAOT01` image (interned strings and compiled functions) and no
+JavaScript source, so the zod schemas that
+`scripts/extract_claude_sdk_schemas.py` reads are no longer in it as text.
+The stream-json snapshot cannot be regenerated from this build and still
+reflects 2.1.337. The drift evidence for 2.1.339 is partial: the live
+integration suite with its wrapping audit, a diff of the public Agent SDK
+types (`@anthropic-ai/claude-agent-sdk` 0.3.337 → 0.3.339), and a check
+that every snapshot label and key still occurs in the binary. Internal
+fields that appear only in the CLI's zod schemas are unchecked for this
+release. `--help` output and the model-id set are unchanged from 2.1.337.
+
+### Added
+
+- `TaskNotificationMessage::report_message_uuids`: uuids of the subagent's
+  own assistant messages that hold its report. The live wrapping audit
+  caught it on a `completed` subagent notification. The meaning is inferred
+  from the wire and the subagent transcript, since the build ships no schema
+  text.
+
+### Changed
+
+- The schema extractor detects a source-less AOT build and raises
+  `SourcelessBundleError` instead of the generic "anchor schema not found".
+  `check_claude_schema_drift.py` exits 3 for it, and the nightly opens a
+  `claude-schema-drift` issue instead of soft-skipping. Before this, the
+  nightly would have reported a skip every night once 2.1.339 reached
+  `latest`. 2.1.337 extraction output is byte-identical.
+
+### Upstream, not modeled
+
+Public Agent SDK changes in 0.3.339 that the crate does not type:
+
+- `can_use_tool` control requests may carry `auto_mode_unchecked: true`.
+  Auto mode's safety check did not run, and an allow covers this call only.
+  `ToolPermissionRequest` does not model the other optional ask fields
+  either.
+- The `initialize` control response may carry `resumes_deferred_tool: true`.
+- `system/init` `capabilities` may list `rewind_replaces_restart_v1`. The
+  crate keeps capabilities as an open `Vec<String>`.
+- The `rename_session` control request's `source` gained `model`.
+
+## [2.1.339] - 2026-12-04
+
+Tested against Claude CLI **2.1.337**. Models the 2.1.336 → 2.1.337
+stream-json drift, all of it additive. The CLI's model ids and control
+request subtypes are unchanged from 2.1.336. `--help` gained an
+`accept-program [path]` subcommand, which the crate does not wrap.
+
+### Added
+
+- `AutoModeCheckBlock` and `auto_mode_check_block` on `ResultMessage`,
+  `ApiRetryMessage` and `InformationalMessage`: where auto mode's
+  server-side check was lost in a self-hosted runner's session
+  (`refused_on_route`, `dropped_on_route`, `refused_by_api`,
+  `not_served`). A malformed value reads as absent.
+- `PermissionDenial::auto_mode_unchecked` (`AutoModeUnchecked`): auto mode
+  refused the call without a safety check (`no_check_in_session`,
+  `no_verdict`). Such a turn now ends in a `success` result with `is_error`
+  true and `errors` set, beside the final assistant text.
+- `ResultMessage::startup_failure_detail` (`StartupFailureDetail`): the
+  specific cause beside `org_config_refused`, so far
+  `ip_not_in_allowed_range`.
+- `ResultMessage::resume_refusal`: why a resume was refused, as a string.
+- `AuthStatusMessage::error_source` (`AuthErrorSource`): the setting whose
+  command `error` is about (`apiKeyHelper`, `awsAuthRefresh`,
+  `gcpAuthRefresh`).
+- `TaskEndReason::UnfinishedAtResume` and `TaskNotificationMessage::task_type`:
+  a resumed process closed a task that had no record of its end.
+- `BackgroundTaskInfo::start_time`: when this process began tracking the
+  task, in epoch ms.
+- `TurnHandoffAvailableMessage::comparison_fork_asked` and
+  `comparison_fork_deny_mark`.
+- `PromptSubmitOutcome::hook_source`: the plugin or skill whose hook ended
+  the prompt. A malformed value reads as absent.
+- `ToolMcpServer::built_in`: the desktop app or VS Code extension says it
+  owns this MCP server.
 
 ## [2.1.338] - 2026-12-03
 

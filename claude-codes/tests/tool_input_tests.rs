@@ -841,6 +841,7 @@ fn test_bash_input_roundtrip() {
         description: Some("Print hello".to_string()),
         timeout: Some(5000),
         run_in_background: Some(false),
+        allowed_domains: None,
     };
 
     let json = serde_json::to_value(&original).unwrap();
@@ -857,6 +858,7 @@ fn test_tool_input_enum_roundtrip() {
         description: Some("List files".to_string()),
         timeout: None,
         run_in_background: None,
+        allowed_domains: None,
     });
 
     let json = serde_json::to_value(&original).unwrap();

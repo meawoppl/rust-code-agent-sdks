@@ -5,6 +5,128 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.28] - 2026-12-09
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@de9e759. Nothing modeled
+  changes shape: `ThreadTurnMetadataRecord` gained `steer`,
+  `steerInlineImage` and `attachment` record variants
+  (openai/codex#66597). The record only backs the experimental
+  `thread/metadata/list` method and the experimental turn `metadata`
+  page, neither of which is modeled.
+- The tested Codex CLI stays at 0.175.0 (latest release; the change is
+  main-only). The bundled `models.json` at main lists 14 slugs, all
+  already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
+## [0.169.27] - 2026-12-08
+
+### Added
+
+- **Breaking:** `OtelExporter` gains `Gateway` (wire `"gateway"`), which
+  exports binary OTLP/HTTP to the managed inference gateway using its
+  saved OAuth login (openai/codex#66513). The enum is exhaustive, so
+  downstream `match` arms need updating.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@ffa343f.
+- Tested Codex CLI bumped from 0.174.0 to 0.175.0. The 0.175.0 release
+  schema is a subset of the main snapshot: relative to 0.174.0 it adds
+  `thread/sample/textDelta`, `SpendControlUnit`,
+  `GetAccountRateLimitsParams.threadId` and `ConfigRequirements.allowLocal`,
+  all already modeled. `Gateway` is main-only so far.
+- The bundled `models.json` at ffa343f lists the same 14 slugs, all
+  already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
+## [0.169.26] - 2026-12-08
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@342ed2d. Nothing in the
+  published wire schema changed shape, so no types change:
+  - `ThreadTurnsListResponse.data` now references `ThreadTurnsListTurn`
+    upstream, which is `Turn` flattened plus an `#[experimental]`
+    `metadata` page. The published schema strips that field, so the
+    stable wire shape matches `Turn` and `data` stays `Vec<Turn>`. The
+    new `ThreadMetadataEntry`, `ThreadTurnMetadataPage`,
+    `ThreadTurnMetadataRecord` and `ThreadTurnSearchLink` definitions
+    back the metadata page and the experimental `thread/metadata/list`
+    method, neither of which is modeled (openai/codex#66420).
+  - `DynamicToolSpec` and `DynamicToolNamespaceTool` gained an optional
+    `outputSchema` (openai/codex#66371). Both definitions are
+    unreferenced in the published schema (they back the experimental
+    `dynamicTools` field), so nothing is modeled.
+- The tested Codex CLI stays at 0.174.0 (latest release; both changes
+  are main-only). The bundled `models.json` at main lists 14 slugs, all
+  already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
+## [0.169.25] - 2026-12-08
+
+### Added
+
+- **Breaking:** `PlanType` gains `Hc_consumption`, `Law` and `Finserv`
+  for Enterprise consumption plans (openai/codex#66340). The enum is
+  exhaustive, so downstream `match` arms need updating.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@e95ce11. `PlanType` is the
+  only changed definition. The tested Codex CLI stays at 0.174.0 (latest
+  release; the change is main-only). The bundled `models.json` at main
+  lists 14 slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
+## [0.169.24] - 2026-12-07
+
+### Changed
+
+- **Breaking:** `ImageGenerationInputImage::path` is now
+  `LegacyAppPathString` (was `AbsolutePathBuf`). Upstream now reports the
+  path as it appears on the source computer rather than a validated local
+  absolute path (openai/codex#66311). The wire value is still a plain
+  string.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@e1bf98a. Upstream added
+  `AccountVoiceSettingsReadParams` and optional
+  `accent`/`description`/`previewUrl` on `AccountVoiceOption`
+  (openai/codex#66252). No method references either definition yet, so
+  nothing is modeled. The tested Codex CLI stays at 0.174.0 (latest
+  release; both changes are main-only). The bundled `models.json` at main
+  lists 14 slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
+## [0.169.23] - 2026-12-07
+
+### Added
+
+- `Turn::client_turn_id` (`clientTurnId`, `Option<String>`): the opaque
+  identifier the caller supplied when starting the turn, echoed in
+  notifications and thread history. Older servers omit the field
+  (openai/codex#66236). Schema snapshots refreshed at openai/codex@2a5bde7.
+  The tested Codex CLI stays at 0.174.0 (latest release; #66236 is
+  main-only). The bundled `models.json` at main lists 14 slugs, all already
+  modeled in `CodexModel`. The authenticated server-side catalog was not
+  checked.
+
+## [0.169.22] - 2026-12-05
+
+### Added
+
+- `ConfigRequirements::allowed_model_providers` (`allowedModelProviders`,
+  `Option<Vec<String>>`): the inference provider IDs that managed policy
+  permits. An empty list permits no inference, and older servers omit the
+  field (openai/codex#65776). Schema snapshots refreshed at
+  openai/codex@363d8bc. The tested Codex CLI stays at 0.174.0 (latest
+  release; #65776 is main-only). The bundled `models.json` at main lists 14
+  slugs, all already modeled in `CodexModel`. The authenticated server-side
+  catalog was not checked.
+
 ## [0.169.21] - 2026-12-04
 
 ### Added
