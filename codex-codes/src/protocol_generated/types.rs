@@ -5817,6 +5817,9 @@ pub enum NonSteerableTurnKind {
 pub enum OtelExporter {
     None,
     Statsig,
+    /// Binary OTLP/HTTP to the managed inference gateway using its saved
+    /// OAuth login.
+    Gateway,
     OtlpHttp {
         endpoint: String,
         /// Header names are retained; values are redacted by the server.
