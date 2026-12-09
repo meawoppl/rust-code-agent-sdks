@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.29] - 2026-12-09
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@c77aa09. Nothing modeled
+  changes shape: `ThreadTurnMetadataRecord` gained `agent` (carrying the
+  new `ThreadTurnAgentActivity` union of `lifecycle`, `collaboration` and
+  `participant` subagent activity, openai/codex#66678), unit `command`,
+  `reasoning` and `commentary` records (openai/codex#66656), and
+  `generatedImage` (openai/codex#66631). The record still only backs the
+  experimental `thread/metadata/list` method and the experimental turn
+  `metadata` page, neither of which is modeled.
+- The tested Codex CLI stays at 0.175.0 (latest release; the changes are
+  main-only). The bundled `models.json` at c77aa09 lists the same 14
+  slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
 ## [0.169.28] - 2026-12-09
 
 ### Notes
