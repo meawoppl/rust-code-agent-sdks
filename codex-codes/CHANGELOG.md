@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `ThreadResumeResponse::items_revision` and
+  `ThreadTurnsListResponse::items_revision` (`itemsRevision`,
+  openai/codex#66798): an opaque revision of the thread's persisted items,
+  so clients can reuse item pages across `thread/resume` when all three
+  reads report the same non-null revision.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@e03a040.
+  `ThreadTurnMetadataRecord` gained an `mcpToolCall` record (carrying the
+  new `ThreadTurnMetadataExternalResource`,
+  `ThreadTurnMetadataResourceActivity`, `ThreadTurnProviderCredit` and
+  `ThreadTurnProviderIcon`, openai/codex#66812). The record still only
+  backs experimental, unmodeled methods, so nothing else changes shape.
+- The tested Codex CLI stays at 0.175.0 (latest release; the changes are
+  main-only). The bundled `models.json` at e03a040 lists the same 14
+  slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
 ## [0.169.29] - 2026-12-09
 
 ### Notes

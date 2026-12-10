@@ -697,6 +697,26 @@ fn sync_helper_response_types_decode_current_wire_shapes() {
     assert_eq!(revert.thread, codex_codes::Thread::default());
 }
 
+/// `itemsRevision` on `thread/turns/list` round-trips and stays absent when unset.
+#[test]
+fn thread_turns_list_items_revision_round_trips() {
+    let with: ThreadTurnsListResponse =
+        serde_json::from_value(serde_json::json!({"data": [], "itemsRevision": "rev-7"})).unwrap();
+    assert_eq!(with.items_revision.as_deref(), Some("rev-7"));
+    assert_eq!(
+        serde_json::to_value(&with).unwrap()["itemsRevision"],
+        "rev-7"
+    );
+
+    let without: ThreadTurnsListResponse =
+        serde_json::from_value(serde_json::json!({"data": []})).unwrap();
+    assert_eq!(without.items_revision, None);
+    assert!(serde_json::to_value(&without)
+        .unwrap()
+        .get("itemsRevision")
+        .is_none());
+}
+
 /// Parse every line from a JSONL capture file into ThreadEvents,
 /// panicking on any deserialization failure.
 fn parse_capture(jsonl: &str) -> Vec<ThreadEvent> {
