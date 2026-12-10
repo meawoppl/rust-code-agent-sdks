@@ -24445,6 +24445,14 @@
             "null"
           ]
         },
+        "itemsRevision": {
+          "default": null,
+          "description": "Opaque revision of the thread's persisted items.\n\nSee `thread/turns/list` for when you can reuse item pages across resume.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "model": {
           "type": "string"
         },
@@ -25712,6 +25720,41 @@
         }
       ]
     },
+    "ThreadTurnMetadataExternalResource": {
+      "properties": {
+        "activities": {
+          "items": {
+            "$ref": "#/definitions/ThreadTurnMetadataResourceActivity"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Scoped to the call's provider.",
+          "type": "string"
+        },
+        "mimeType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "activities",
+        "id",
+        "url"
+      ],
+      "type": "object"
+    },
     "ThreadTurnMetadataFileEdit": {
       "description": "One file in an original patch. Only the final occurrence carries net counts. Both counts are null for earlier occurrences and fully reverted edits.",
       "properties": {
@@ -25806,6 +25849,80 @@
             "type"
           ],
           "title": "FileEditsThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "appContext": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/McpToolCallAppContext"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hasExplicitResourceActivities": {
+              "description": "Use only declared resources when true, even if the declaration is empty.",
+              "type": "boolean"
+            },
+            "pluginId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "providers": {
+              "description": "Null uses the tool's default attribution. An empty list explicitly suppresses it.",
+              "items": {
+                "$ref": "#/definitions/ThreadTurnProviderCredit"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "requiresFullItem": {
+              "description": "Widgets and errors need the original item for display. Sources remain available.",
+              "type": "boolean"
+            },
+            "resourceUri": {
+              "description": "When absent, use the URI from appContext.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "resources": {
+              "description": "Occurrences in source order, including repeated references to the same resource.",
+              "items": {
+                "$ref": "#/definitions/ThreadTurnMetadataExternalResource"
+              },
+              "type": "array"
+            },
+            "server": {
+              "type": "string"
+            },
+            "tool": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "mcpToolCall"
+              ],
+              "title": "McpToolCallThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hasExplicitResourceActivities",
+            "resources",
+            "server",
+            "tool",
+            "type"
+          ],
+          "title": "McpToolCallThreadTurnMetadataRecord",
           "type": "object"
         },
         {
@@ -26063,6 +26180,69 @@
         }
       ]
     },
+    "ThreadTurnMetadataResourceActivity": {
+      "enum": [
+        "read",
+        "created",
+        "updated"
+      ],
+      "type": "string"
+    },
+    "ThreadTurnProviderCredit": {
+      "properties": {
+        "accessMode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delayMinutes": {
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "icons": {
+          "items": {
+            "$ref": "#/definitions/ThreadTurnProviderIcon"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "type": "object"
+    },
+    "ThreadTurnProviderIcon": {
+      "properties": {
+        "src": {
+          "type": "string"
+        },
+        "theme": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "src"
+      ],
+      "type": "object"
+    },
     "ThreadTurnSearchLink": {
       "properties": {
         "title": {
@@ -26146,6 +26326,14 @@
             "$ref": "#/definitions/ThreadTurnsListTurn"
           },
           "type": "array"
+        },
+        "itemsRevision": {
+          "default": null,
+          "description": "Opaque revision of the thread's persisted items. Only available with `itemsView: \"notLoaded\"`.\n\nTo reuse item pages across `thread/resume`, read this revision before fetching the items and again after both the item reads and resume finish. All three revisions, including the one returned by `thread/resume`, must be non-null and equal.\n\nAlways use fresh turn metadata. Only reuse items for the same range and output options.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "nextCursor": {
           "description": "Opaque cursor to pass to the next call to continue after the last turn. if None, there are no more turns to return.",
