@@ -6885,6 +6885,10 @@
                 "null"
               ]
             },
+            "includeWorkspaceRoots": {
+              "description": "Request authoritative workspace roots in supported hook events.",
+              "type": "boolean"
+            },
             "onFailure": {
               "anyOf": [
                 {
@@ -6935,6 +6939,10 @@
                 "integer",
                 "null"
               ]
+            },
+            "includeWorkspaceRoots": {
+              "description": "Request authoritative workspace roots in supported hook events.",
+              "type": "boolean"
             },
             "input": {
               "additionalProperties": true,
@@ -25582,6 +25590,166 @@
       "title": "ThreadTokenUsageUpdatedNotification",
       "type": "object"
     },
+    "ThreadTurnAgentActivity": {
+      "oneOf": [
+        {
+          "properties": {
+            "agentPath": {
+              "type": "string"
+            },
+            "agentThreadId": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/definitions/SubAgentActivityKind"
+            },
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "lifecycle"
+              ],
+              "title": "LifecycleThreadTurnAgentActivityType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agentPath",
+            "agentThreadId",
+            "kind",
+            "type"
+          ],
+          "title": "LifecycleThreadTurnAgentActivity",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "assignmentPreview": {
+              "description": "Bounded title input for each recipient. Null preserves the prior assignment unless deferred.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "assignmentPreviewDeferred": {
+              "description": "The assignment changed. Read the source item to display its title.",
+              "type": "boolean"
+            },
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "senderThreadId": {
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/definitions/CollabAgentToolCallStatus"
+            },
+            "tool": {
+              "$ref": "#/definitions/CollabAgentTool"
+            },
+            "type": {
+              "enum": [
+                "collaboration"
+              ],
+              "title": "CollaborationThreadTurnAgentActivityType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "senderThreadId",
+            "status",
+            "tool",
+            "type"
+          ],
+          "title": "CollaborationThreadTurnAgentActivity",
+          "type": "object"
+        },
+        {
+          "description": "A recipient or reported state of the same collaboration item.",
+          "properties": {
+            "receiverIndex": {
+              "format": "uint32",
+              "minimum": 0.0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/CollabAgentStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "threadId": {
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "participant"
+              ],
+              "title": "ParticipantThreadTurnAgentActivityType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "threadId",
+            "type"
+          ],
+          "title": "ParticipantThreadTurnAgentActivity",
+          "type": "object"
+        }
+      ]
+    },
+    "ThreadTurnMetadataFileEdit": {
+      "description": "One file in an original patch. Only the final occurrence carries net counts. Both counts are null for earlier occurrences and fully reverted edits.",
+      "properties": {
+        "added": {
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "path": {
+          "$ref": "#/definitions/LegacyAppPathString"
+        },
+        "removed": {
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "renamedTo": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LegacyAppPathString"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
     "ThreadTurnMetadataPage": {
       "description": "A page of facts. Multiple entries can refer to the same original item.",
       "properties": {
@@ -25606,6 +25774,108 @@
     },
     "ThreadTurnMetadataRecord": {
       "oneOf": [
+        {
+          "description": "Ordered changes from one patch, with the last preceding command's working directory.",
+          "properties": {
+            "cwd": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/LegacyAppPathString"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "files": {
+              "items": {
+                "$ref": "#/definitions/ThreadTurnMetadataFileEdit"
+              },
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "fileEdits"
+              ],
+              "title": "FileEditsThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "files",
+            "type"
+          ],
+          "title": "FileEditsThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "activity": {
+              "$ref": "#/definitions/ThreadTurnAgentActivity"
+            },
+            "type": {
+              "enum": [
+                "agent"
+              ],
+              "title": "AgentThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "activity",
+            "type"
+          ],
+          "title": "AgentThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "command"
+              ],
+              "title": "CommandThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "CommandThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "reasoning"
+              ],
+              "title": "ReasoningThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "ReasoningThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "commentary"
+              ],
+              "title": "CommentaryThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "title": "CommentaryThreadTurnMetadataRecord",
+          "type": "object"
+        },
         {
           "properties": {
             "clientId": {
@@ -25687,6 +25957,64 @@
             "type"
           ],
           "title": "AttachmentThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "failure": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ImageGenerationFailure"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fileId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hasPanoramaPrompt": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "savedPath": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/LegacyAppPathString"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "transparentBackground": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "generatedImage"
+              ],
+              "title": "GeneratedImageThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "type"
+          ],
+          "title": "GeneratedImageThreadTurnMetadataRecord",
           "type": "object"
         },
         {
