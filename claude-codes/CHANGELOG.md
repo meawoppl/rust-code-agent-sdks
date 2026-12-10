@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.342] - 2026-12-09
+
+Tested against Claude CLI **2.1.341**, published on npm's `next` tag
+(`latest` is still 2.1.337). It is a Bun AOT build with no JavaScript
+source, so the schema drift check exits 3 (issue #631) and the snapshot
+still reflects 2.1.337. The evidence for this release is the live
+integration suite with its wrapping audit (634 passed, nothing dropped),
+a diff of the public Agent SDK types (`@anthropic-ai/claude-agent-sdk`
+0.3.340 → 0.3.341), and a check that every snapshot label and key still
+occurs in the binary. The `sdk.d.ts` stream-json wire types are unchanged.
+The model-id set is unchanged.
+
+### Changed
+
+- `AssistantMessage::batch_tool_uses` docs: `batch_tool_uses` (and
+  `batch_tools`) no longer occur anywhere in the 2.1.341 binary. It is the
+  only snapshot key that is missing, so the CLI has most likely stopped
+  sending the field. It stays modeled for older CLIs and stored transcripts.
+
+### Upstream, not modeled
+
+- New `--allow-account-switch` flag: with `--print`, a resumed session may
+  continue on a different claude.ai account than the one that started it,
+  or that started it with an API key. `--resume` now also accepts a session
+  link. `CliFlag` is a curated, exhaustive enum, so no variant was added.
+- Sandbox settings gained `credentials.preset` (`"standard"`, the default,
+  denies reads of known credential stores; `"none"` allows them).
+- Settings gained `customHeadersHelper`, a command whose JSON output adds
+  HTTP headers to model requests.
+- `PermissionResult.updatedInput` docs: leaving it out runs the original
+  input. An empty object does not remove the arguments.
+
 ## [2.1.341] - 2026-12-08
 
 Tested against Claude CLI **2.1.340**, published on npm's `next` tag
