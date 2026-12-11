@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.1] - 2026-12-11
+
+Re-pin to pi **1.9.1**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+`dist/cli/{args,agent-dir-arg}.d.ts`, `dist/core/{messages,bash-executor}.d.ts`,
+the packaged docs and pi-agent-core are identical to 1.9.0. No wire changes;
+the live suite passes unmodified.
+
+- The system prompt gained a `model` section, a string body such as
+  `<model>You are powered by the model GPT-4.1 mini (id: gpt-4.1-mini,
+  provider: openai).</model>`, that follows model switches (confirmed in a
+  live RPC capture). It arrives through the open `PiMessage::System::sections`
+  map; the field docs now list it.
+- Radius memberships shipped; Radius defaults to `deepseek-v4.1-flash`.
+
+## [1.9.0] - 2026-12-10
+
+Re-pin to pi **1.9.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+`dist/cli/{args,agent-dir-arg}.d.ts`, `dist/core/{messages,bash-executor}.d.ts`,
+`docs/{rpc,rpc-commands,json,message-types,session-format,sdk}.md` and
+`pi --help` are identical to 1.8.0. No wire changes; the live suite passes
+unmodified.
+
+- Codemode scripts gained an `api(...)` lookup, and the tools they can call
+  moved into a `codemode` system-prompt section (`codemode.inlineBudget`
+  now defaults to 0). This is prompt-side only.
+- Models can carry `rank` and `label`, which `/model` and `--list-models`
+  use for ordering. A fuzzy `--model` pattern picks the lowest rank first.
+- New `/login google-ai-ultra` subscription sign-in.
+
 ## [1.8.0] - 2026-12-03
 
 Re-pin to pi **1.8.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,

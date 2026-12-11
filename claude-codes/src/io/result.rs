@@ -693,7 +693,8 @@ pub struct ResultMessage {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stop_reason: Option<String>,
 
-    /// Why the session ended (e.g., "completed")
+    /// Why the session ended (e.g., "completed", "budget_exhausted",
+    /// "five_hour_line_reached" since CLI 2.1.345)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub terminal_reason: Option<String>,
 
@@ -1919,6 +1920,9 @@ pub enum AutoModeUnchecked {
     NoCheckInSession,
     /// The check gave no verdict on this call, as in an outage.
     NoVerdict,
+    /// Outside auto mode the call needed a person's approval in place of
+    /// the check, and nobody could be asked (CLI 2.1.345+).
+    NobodyToAsk,
     /// A value not yet known to this version of the crate.
     Unknown(String),
 }
@@ -1928,6 +1932,7 @@ impl AutoModeUnchecked {
         match self {
             Self::NoCheckInSession => "no_check_in_session",
             Self::NoVerdict => "no_verdict",
+            Self::NobodyToAsk => "nobody_to_ask",
             Self::Unknown(s) => s.as_str(),
         }
     }
@@ -1944,6 +1949,7 @@ impl From<&str> for AutoModeUnchecked {
         match s {
             "no_check_in_session" => Self::NoCheckInSession,
             "no_verdict" => Self::NoVerdict,
+            "nobody_to_ask" => Self::NobodyToAsk,
             other => Self::Unknown(other.to_string()),
         }
     }

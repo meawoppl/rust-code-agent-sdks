@@ -853,6 +853,9 @@ pub enum CodexErrorInfo {
     /// The organization's spend limit was reached.
     #[serde(rename = "organizationSpendLimitExceeded")]
     OrganizationSpendLimitExceeded,
+    /// The spend limit of the gateway the request went through was reached.
+    #[serde(rename = "gatewaySpendLimitExceeded")]
+    GatewaySpendLimitExceeded,
     #[serde(rename = "rateLimitExceeded")]
     RateLimitExceeded,
     #[serde(rename = "flexUnavailable")]
@@ -9692,6 +9695,15 @@ pub struct ThreadResumeResponse {
         skip_serializing_if = "Option::is_none"
     )]
     pub items_backwards_cursor: Option<String>,
+    /// Opaque revision of the thread's persisted items. See
+    /// [`ThreadTurnsListResponse::items_revision`] for when item pages can be
+    /// reused across resume.
+    #[serde(
+        rename = "itemsRevision",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub items_revision: Option<String>,
     #[serde(default)]
     pub model: String,
     #[serde(rename = "modelProvider", default)]
@@ -10645,6 +10657,17 @@ pub struct ThreadTurnsListResponse {
     pub backwards_cursor: Option<String>,
     #[serde(default)]
     pub data: Vec<Turn>,
+    /// Opaque revision of the thread's persisted items. Only available with
+    /// `itemsView: "notLoaded"`. To reuse item pages across `thread/resume`,
+    /// read this before fetching the items and again after the item reads and
+    /// resume finish; all three revisions (including the one returned by
+    /// `thread/resume`) must be non-null and equal.
+    #[serde(
+        rename = "itemsRevision",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub items_revision: Option<String>,
     #[serde(
         rename = "nextCursor",
         default,

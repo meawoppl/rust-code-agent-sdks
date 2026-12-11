@@ -8306,6 +8306,8 @@ pub struct AssistantMessage {
     /// whose content was decomposed into synthetic v1 tool_use blocks.
     /// Round-tripped so a replayed history reassembles the batch block on the
     /// wire. Wrapper-level sibling — never inside `message.content`.
+    /// The name is absent from the CLI 2.1.341 binary, so newer CLIs likely
+    /// never send it; it stays for older CLIs and stored transcripts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub batch_tool_uses: Vec<BatchToolUse>,
     /// `tool_use.input` exactly as the API produced it, keyed by `tool_use`

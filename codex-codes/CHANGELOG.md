@@ -5,6 +5,78 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.31] - 2026-12-10
+
+Tested against Codex CLI **0.177.1** (was 0.175.0). The 0.177.0 and
+0.177.1 release schemas are identical, and both are a subset of the main
+snapshot below.
+
+### Added
+
+- `CodexErrorInfo::GatewaySpendLimitExceeded` (wire
+  `gatewaySpendLimitExceeded`, openai/codex#66999): the spend limit of the
+  gateway the request went through was reached.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@84177a7.
+  `ThreadTurnMetadataRecord` gained tool-card records (`ThreadTurnToolCard`
+  with `ToolSurface`, the `Automation*`, `Browser*`, `ComputerUseApp`,
+  `Site*` and `WebMcpCall*` card bodies, openai/codex#66924 and #66947).
+  The record still only backs experimental, unmodeled methods.
+- `AccountSessionWorkspace` gained `isDeactivated`,
+  `isFedrampCompliantWorkspace` and `canAccessWithSession`
+  (openai/codex#67029). `AccountSession` is not modeled, so nothing else
+  changes shape.
+- The bundled `models.json` at 84177a7 lists the same 14 slugs, all
+  already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
+## [0.169.30] - 2026-12-10
+
+### Added
+
+- `ThreadResumeResponse::items_revision` and
+  `ThreadTurnsListResponse::items_revision` (`itemsRevision`,
+  openai/codex#66798): an opaque revision of the thread's persisted items,
+  so clients can reuse item pages across `thread/resume` when all three
+  reads report the same non-null revision.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@e03a040.
+  `ThreadTurnMetadataRecord` gained an `mcpToolCall` record (carrying the
+  new `ThreadTurnMetadataExternalResource`,
+  `ThreadTurnMetadataResourceActivity`, `ThreadTurnProviderCredit` and
+  `ThreadTurnProviderIcon`, openai/codex#66812). The record still only
+  backs experimental, unmodeled methods, so nothing else changes shape.
+- The tested Codex CLI stays at 0.175.0 (latest release; the changes are
+  main-only). The bundled `models.json` at e03a040 lists the same 14
+  slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
+## [0.169.29] - 2026-12-09
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@4a5f635. Nothing modeled
+  changes shape: `ThreadTurnMetadataRecord` gained `agent` (carrying the
+  new `ThreadTurnAgentActivity` union of `lifecycle`, `collaboration` and
+  `participant` subagent activity, openai/codex#66678), unit `command`,
+  `reasoning` and `commentary` records (openai/codex#66656),
+  `generatedImage` (openai/codex#66631), and `fileEdits` (carrying the new
+  `ThreadTurnMetadataFileEdit`, openai/codex#66758). The record still only
+  backs the experimental `thread/metadata/list` method and the
+  experimental turn `metadata` page, neither of which is modeled.
+- `ConfiguredHookHandler` command and MCP-tool handlers gained an opt-in
+  `includeWorkspaceRoots` flag (openai/codex#66725). The handler is only
+  reachable from `ManagedHooksRequirements`, which no message references,
+  so nothing modeled changes.
+- The tested Codex CLI stays at 0.175.0 (latest release; the changes are
+  main-only). The bundled `models.json` at 4a5f635 lists the same 14
+  slugs, all already modeled in `CodexModel`. The authenticated
+  server-side catalog was not checked.
+
 ## [0.169.28] - 2026-12-09
 
 ### Notes

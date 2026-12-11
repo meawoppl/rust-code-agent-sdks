@@ -5,9 +5,80 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.347] - 2026-12-11
+
+- Add a child-scoped browser override for interactive login.
+
+## [2.1.346] - 2026-12-10
+
+Tested against Claude CLI **2.1.345**, published on npm's `next` tag
+(`latest` is 2.1.341). It is a Bun AOT build with no JavaScript source, so
+the schema drift check exits 3 (issue #636) and the snapshot still reflects
+2.1.337. Evidence for this release: the live integration suite with its
+wrapping audit, a diff of the public Agent SDK types
+(`@anthropic-ai/claude-agent-sdk` 0.3.341 → 0.3.345), and a check that
+every snapshot label and key still occurs in the binary (only
+`batch_tool_uses` is missing, as in 2.1.341). The model-id set is
+unchanged.
+
+### Added
+
+- `AutoModeUnchecked::NobodyToAsk` (`nobody_to_ask`): outside auto mode the
+  call needed a person's approval in place of the safety check, and nobody
+  could be asked.
+- `ToolPermissionRequest::non_blocking`: set (always `true`) when Claude
+  doesn't wait for the answer, as for a call that auto mode blocked in a
+  turn that has ended. A host can leave its message box in place.
+
+### Changed
+
+- `ResultMessage::terminal_reason` docs list the new
+  `five_hour_line_reached` value (the field stays a `String`).
+
+### Upstream, not modeled
+
+- `initialize` gained a `settings` object (host settings delivered over
+  stdin with `--await-initialize --initialize-fields=settings`, off the
+  command line), and its response gained `settings_applied`. The crate's
+  `InitializeRequest` only models `hooks`.
+- Hook inputs gained `model` and `context_window.context_window_size`.
+  Hook callback inputs stay untyped `Value`s.
+- `update_settings` accepts `source: "projectConfig"` (for
+  `hasClaudeMdExternalIncludesApproved`).
+- Settings gained `sandbox.allowManagedExcludedCommandsOnly` and
+  `webFetchAllowRulesSkipAsk` (managed-only).
+
 ## [2.1.342] - 2026-12-09
 
-- Add a child-scoped browser override for Claude login hosts that present the authorization URL themselves.
+Tested against Claude CLI **2.1.341**, published on npm's `next` tag
+(`latest` is still 2.1.337). It is a Bun AOT build with no JavaScript
+source, so the schema drift check exits 3 (issue #631) and the snapshot
+still reflects 2.1.337. The evidence for this release is the live
+integration suite with its wrapping audit (634 passed, nothing dropped),
+a diff of the public Agent SDK types (`@anthropic-ai/claude-agent-sdk`
+0.3.340 → 0.3.341), and a check that every snapshot label and key still
+occurs in the binary. The `sdk.d.ts` stream-json wire types are unchanged.
+The model-id set is unchanged.
+
+### Changed
+
+- `AssistantMessage::batch_tool_uses` docs: `batch_tool_uses` (and
+  `batch_tools`) no longer occur anywhere in the 2.1.341 binary. It is the
+  only snapshot key that is missing, so the CLI has most likely stopped
+  sending the field. It stays modeled for older CLIs and stored transcripts.
+
+### Upstream, not modeled
+
+- New `--allow-account-switch` flag: with `--print`, a resumed session may
+  continue on a different claude.ai account than the one that started it,
+  or that started it with an API key. `--resume` now also accepts a session
+  link. `CliFlag` is a curated, exhaustive enum, so no variant was added.
+- Sandbox settings gained `credentials.preset` (`"standard"`, the default,
+  denies reads of known credential stores; `"none"` allows them).
+- Settings gained `customHeadersHelper`, a command whose JSON output adds
+  HTTP headers to model requests.
+- `PermissionResult.updatedInput` docs: leaving it out runs the original
+  input. An empty object does not remove the arguments.
 
 ## [2.1.341] - 2026-12-08
 
