@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.346] - 2026-12-10
+
+Tested against Claude CLI **2.1.345**, published on npm's `next` tag
+(`latest` is 2.1.341). It is a Bun AOT build with no JavaScript source, so
+the schema drift check exits 3 (issue #636) and the snapshot still reflects
+2.1.337. Evidence for this release: the live integration suite with its
+wrapping audit, a diff of the public Agent SDK types
+(`@anthropic-ai/claude-agent-sdk` 0.3.341 → 0.3.345), and a check that
+every snapshot label and key still occurs in the binary (only
+`batch_tool_uses` is missing, as in 2.1.341). The model-id set is
+unchanged.
+
+### Added
+
+- `AutoModeUnchecked::NobodyToAsk` (`nobody_to_ask`): outside auto mode the
+  call needed a person's approval in place of the safety check, and nobody
+  could be asked.
+- `ToolPermissionRequest::non_blocking`: set (always `true`) when Claude
+  doesn't wait for the answer, as for a call that auto mode blocked in a
+  turn that has ended. A host can leave its message box in place.
+
+### Changed
+
+- `ResultMessage::terminal_reason` docs list the new
+  `five_hour_line_reached` value (the field stays a `String`).
+
+### Upstream, not modeled
+
+- `initialize` gained a `settings` object (host settings delivered over
+  stdin with `--await-initialize --initialize-fields=settings`, off the
+  command line), and its response gained `settings_applied`. The crate's
+  `InitializeRequest` only models `hooks`.
+- Hook inputs gained `model` and `context_window.context_window_size`.
+  Hook callback inputs stay untyped `Value`s.
+- `update_settings` accepts `source: "projectConfig"` (for
+  `hasClaudeMdExternalIncludesApproved`).
+- Settings gained `sandbox.allowManagedExcludedCommandsOnly` and
+  `webFetchAllowRulesSkipAsk` (managed-only).
+
 ## [2.1.342] - 2026-12-09
 
 Tested against Claude CLI **2.1.341**, published on npm's `next` tag
