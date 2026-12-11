@@ -5,9 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.9.1] - 2026-12-11
 
-Checked against pi **1.9.1**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+Re-pin to pi **1.9.1**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
 `dist/cli/{args,agent-dir-arg}.d.ts`, `dist/core/{messages,bash-executor}.d.ts`,
 the packaged docs and pi-agent-core are identical to 1.9.0. No wire changes;
 the live suite passes unmodified.

@@ -42,7 +42,7 @@ the least-bad scheme.)
 - **`opencode-codes`** — currently `opencode-codes 1.19.6`, tested against opencode `1.19.6`.
 - **`muse-codes`** — currently `muse-codes 1.4.28`, tested against Muse Code `1.4.28` (build `1.4.28-R10562.1`).
 - **`antigravity-codes`** — currently `antigravity-codes 0.1.25`, tested against google-antigravity `0.1.24` (the wheel its bundled harness was generated from).
-- **`pi-codes`** — currently `pi-codes 1.9.0`, tested against pi `1.9.0` (`@earendil-works/pi-coding-agent`; live tier: credential-free RPC surface + model turns and tool conformance when a provider key is present).
+- **`pi-codes`** — currently `pi-codes 1.9.1`, tested against pi `1.9.1` (`@earendil-works/pi-coding-agent`; live tier: credential-free RPC surface + model turns and tool conformance when a provider key is present).
 
 `claude-codes` and `codex-codes` warn (or fail gracefully) when the installed
 CLI version diverges from the tested version. `opencode-codes` tracks the
