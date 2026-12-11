@@ -7,8 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.169.31] - 2026-12-10
 
-Tested against Codex CLI **0.177.0** (was 0.175.0). The 0.177.0
-release schema is a subset of the main snapshot below.
+Tested against Codex CLI **0.177.1** (was 0.175.0). The 0.177.0 and
+0.177.1 release schemas are identical, and both are a subset of the main
+snapshot below.
 
 ### Added
 
