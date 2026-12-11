@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.348] - 2026-12-11
+
+Tested against Claude CLI **2.1.346**, published on npm's `next` tag
+(`latest` is 2.1.341). It is a Bun AOT build with no JavaScript source, so
+the schema drift check exits 3 and the snapshot still reflects 2.1.337.
+Evidence for this release: the live integration suite with its wrapping
+audit (green, no unmodeled fields), a diff of the public Agent SDK types
+(`@anthropic-ai/claude-agent-sdk` 0.3.345 → 0.3.346), and a check that
+every snapshot label and key still occurs in the binary (only
+`batch_tool_uses` is missing, as in 2.1.345). The model-id set is
+unchanged. No wire types change.
+
+### Notes
+
+- New sandbox setting `sandbox.allowNewRepositories` (macOS only) lets
+  sandboxed commands create or clone a git repository in the working
+  directory. The crate does not model sandbox settings.
+- Tool output types gained Read `notText` (why Edit/Write would refuse a
+  file), Read notebook `part` (`firstCell`/`totalCells`) and Monitor
+  `endsWithFinalResponse`. Tool results stay untyped JSON in this crate.
+- The Agent SDK now ends a query with a `TypeError` when a control message
+  appears in a `prompt` stream. That is TypeScript SDK behavior and does
+  not change the stream-json wire.
+
 ## [2.1.347] - 2026-12-11
 
 - Add a child-scoped browser override for interactive login.

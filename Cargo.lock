@@ -328,7 +328,7 @@ dependencies = [
 
 [[package]]
 name = "claude-codes"
-version = "2.1.347"
+version = "2.1.348"
 dependencies = [
  "anyhow",
  "base64",
