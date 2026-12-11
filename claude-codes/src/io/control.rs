@@ -569,6 +569,11 @@ pub struct ToolPermissionRequest {
     /// The tool use ID for this request
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tool_use_id: Option<String>,
+    /// Set (always `true`) when Claude doesn't wait for the answer, as for
+    /// a call that auto mode blocked in a turn that has ended. A host can
+    /// leave its message box in place (CLI 2.1.345+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub non_blocking: Option<bool>,
 }
 
 impl ToolPermissionRequest {
@@ -585,6 +590,7 @@ impl ToolPermissionRequest {
     ///     blocked_path: None,
     ///     decision_reason: None,
     ///     tool_use_id: None,
+    ///     non_blocking: None,
     /// };
     /// let response = req.allow("req-123");
     /// ```
@@ -608,6 +614,7 @@ impl ToolPermissionRequest {
     ///     blocked_path: None,
     ///     decision_reason: None,
     ///     tool_use_id: None,
+    ///     non_blocking: None,
     /// };
     /// // Redirect to safe location
     /// let safe_input = json!({"file_path": "/tmp/safe/passwd", "content": "test"});
@@ -649,6 +656,7 @@ impl ToolPermissionRequest {
     ///     blocked_path: None,
     ///     decision_reason: None,
     ///     tool_use_id: None,
+    ///     non_blocking: None,
     /// };
     ///
     /// // Allow and remember this decision for the session
@@ -702,6 +710,7 @@ impl ToolPermissionRequest {
     ///     blocked_path: None,
     ///     decision_reason: None,
     ///     tool_use_id: None,
+    ///     non_blocking: None,
     /// };
     ///
     /// // Try to allow with first suggestion, or just allow without remembering
@@ -730,6 +739,7 @@ impl ToolPermissionRequest {
     ///     blocked_path: None,
     ///     decision_reason: None,
     ///     tool_use_id: None,
+    ///     non_blocking: None,
     /// };
     /// let response = req.deny("Dangerous command blocked by policy", "req-123");
     /// ```
@@ -1244,6 +1254,7 @@ mod tests {
                     perm_req.input.get("file_path").unwrap().as_str().unwrap(),
                     "/home/user/hello.py"
                 );
+                assert_eq!(perm_req.non_blocking, None);
             } else {
                 panic!("Expected CanUseTool payload");
             }
@@ -1294,6 +1305,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let response = req.allow("req-123");
@@ -1316,6 +1328,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let modified_input = serde_json::json!({
@@ -1339,6 +1352,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let response = req.deny("Dangerous command blocked", "req-789");
@@ -1359,6 +1373,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let response = req.deny_and_stop("Security violation", "req-000");
@@ -1791,6 +1806,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let response =
@@ -1819,6 +1835,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let response = req.allow_and_remember_suggestion("req-123");
@@ -1840,6 +1857,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let response = req.allow_and_remember_suggestion("req-123");
@@ -1875,6 +1893,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         }
     }
 
@@ -1958,6 +1977,7 @@ mod tests {
             blocked_path: None,
             decision_reason: None,
             tool_use_id: None,
+            non_blocking: None,
         };
 
         let answers = HashMap::new();
