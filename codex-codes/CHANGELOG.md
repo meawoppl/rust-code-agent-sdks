@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.31] - 2026-12-10
+
+Tested against Codex CLI **0.177.1** (was 0.175.0). The 0.177.0 and
+0.177.1 release schemas are identical, and both are a subset of the main
+snapshot below.
+
+### Added
+
+- `CodexErrorInfo::GatewaySpendLimitExceeded` (wire
+  `gatewaySpendLimitExceeded`, openai/codex#66999): the spend limit of the
+  gateway the request went through was reached.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@84177a7.
+  `ThreadTurnMetadataRecord` gained tool-card records (`ThreadTurnToolCard`
+  with `ToolSurface`, the `Automation*`, `Browser*`, `ComputerUseApp`,
+  `Site*` and `WebMcpCall*` card bodies, openai/codex#66924 and #66947).
+  The record still only backs experimental, unmodeled methods.
+- `AccountSessionWorkspace` gained `isDeactivated`,
+  `isFedrampCompliantWorkspace` and `canAccessWithSession`
+  (openai/codex#67029). `AccountSession` is not modeled, so nothing else
+  changes shape.
+- The bundled `models.json` at 84177a7 lists the same 14 slugs, all
+  already modeled in `CodexModel`. The authenticated server-side catalog
+  was not checked.
+
 ## [0.169.30] - 2026-12-10
 
 ### Added
