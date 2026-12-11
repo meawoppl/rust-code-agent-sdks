@@ -11,7 +11,8 @@
 //! catalog and official model documentation (2026-10-04); GPT-6-Sol and
 //! GPT-6-Luna were added from the bundled catalog at `openai/codex@d63a9b83`
 //! (2026-10-06); GPT-6.1 Terra from `openai/codex@126a0ee9` (2026-10-27);
-//! GPT-6.2-Sol and GPT-6.2-Astra from `openai/codex@6c0cee50` (2026-11-17).
+//! GPT-6.2-Sol and GPT-6.2-Astra from `openai/codex@6c0cee50` (2026-11-17);
+//! GPT-6.3-Astra from `openai/codex@219674a3` (2026-12-11).
 //! Unknown slugs round-trip through [`CodexModel::Custom`].
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -20,10 +21,13 @@ use std::fmt;
 /// A model slug accepted by the Codex CLI and app-server.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CodexModel {
+    /// GPT-6.3-Astra (`gpt-6.3-astra`) — the catalog's most capable model
+    /// (272k context). Availability depends on the server/account.
+    Gpt63Astra,
     /// GPT-6.2-Sol (`gpt-6.2-sol`) — the catalog's fast, go-to model for
     /// coding and everyday work. Availability depends on the server/account.
     Gpt62Sol,
-    /// GPT-6.2-Astra (`gpt-6.2-astra`) — the catalog's most capable model for
+    /// GPT-6.2-Astra (`gpt-6.2-astra`) — previous-generation model for
     /// complex coding and professional work. Availability depends on the
     /// server/account.
     Gpt62Astra,
@@ -73,6 +77,7 @@ impl CodexModel {
     /// The slug to pass to `codex -m` / `ThreadStartParams.model`.
     pub fn cli_arg(&self) -> &str {
         match self {
+            Self::Gpt63Astra => "gpt-6.3-astra",
             Self::Gpt62Sol => "gpt-6.2-sol",
             Self::Gpt62Astra => "gpt-6.2-astra",
             Self::Gpt61Sol => "gpt-6.1-sol",
@@ -103,6 +108,7 @@ impl CodexModel {
     /// Human-friendly display name, matching the catalog's `display_name`.
     pub fn display_name(&self) -> &str {
         match self {
+            Self::Gpt63Astra => "GPT-6.3-Astra",
             Self::Gpt62Sol => "GPT-6.2-Sol",
             Self::Gpt62Astra => "GPT-6.2-Astra",
             Self::Gpt61Sol => "GPT-6.1-Sol",
@@ -127,6 +133,7 @@ impl CodexModel {
     /// Every model known to this version of the crate.
     pub fn known() -> &'static [CodexModel] {
         &[
+            Self::Gpt63Astra,
             Self::Gpt62Sol,
             Self::Gpt62Astra,
             Self::Gpt61Sol,
@@ -157,6 +164,7 @@ impl fmt::Display for CodexModel {
 impl From<&str> for CodexModel {
     fn from(s: &str) -> Self {
         match s {
+            "gpt-6.3-astra" => Self::Gpt63Astra,
             "gpt-6.2-sol" => Self::Gpt62Sol,
             "gpt-6.2-astra" => Self::Gpt62Astra,
             "gpt-6.1-sol" => Self::Gpt61Sol,
@@ -224,6 +232,7 @@ mod tests {
             ("gpt-6.1-terra", CodexModel::Gpt61Terra, "GPT-6.1 Terra"),
             ("gpt-6.2-sol", CodexModel::Gpt62Sol, "GPT-6.2-Sol"),
             ("gpt-6.2-astra", CodexModel::Gpt62Astra, "GPT-6.2-Astra"),
+            ("gpt-6.3-astra", CodexModel::Gpt63Astra, "GPT-6.3-Astra"),
         ] {
             assert_eq!(CodexModel::from(slug), model);
             assert!(CodexModel::known().contains(&model));
