@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.32] - 2026-12-11
+
+Still tested against Codex CLI **0.177.1** (latest on npm).
+
+### Added
+
+- **Breaking:** `CodexModel::Gpt63Astra` (`gpt-6.3-astra`, "GPT-6.3-Astra",
+  272k context), from the bundled model catalog (openai/codex#67276). It is
+  now the catalog's top model, and `gpt-6.2-astra` is described as
+  previous generation. Exhaustive `match`es on `CodexModel` need a new arm.
+
+### Notes
+
+- Schema snapshots refreshed at openai/codex@5fdd47d. The only change is
+  the `ThreadTurnsListResponse.itemsRevision` description: the revision is
+  now also returned on eligible local experimental `summary` pages
+  (openai/codex#67279). The rustdoc on `items_revision` is updated to match.
+  No wire shape changed.
+- Model catalog: the bundled `models.json` at 219674a lists 15 slugs. All
+  are modeled now. The authenticated server-side catalog was not checked.
+
 ## [0.169.31] - 2026-12-10
 
 Tested against Codex CLI **0.177.1** (was 0.175.0). The 0.177.0 and

@@ -10657,11 +10657,14 @@ pub struct ThreadTurnsListResponse {
     pub backwards_cursor: Option<String>,
     #[serde(default)]
     pub data: Vec<Turn>,
-    /// Opaque revision of the thread's persisted items. Only available with
-    /// `itemsView: "notLoaded"`. To reuse item pages across `thread/resume`,
-    /// read this before fetching the items and again after the item reads and
-    /// resume finish; all three revisions (including the one returned by
-    /// `thread/resume`) must be non-null and equal.
+    /// Opaque revision of the thread's persisted items. Available on
+    /// `itemsView: "notLoaded"` pages and on eligible local experimental
+    /// `summary` pages. To reuse item pages across `thread/resume`, read this
+    /// before fetching the items and again after the item reads and resume
+    /// finish; all three revisions (including the one returned by
+    /// `thread/resume`) must be non-null and equal. The same check permits
+    /// reusing completed turns' summary items and saved records, as long as
+    /// the ordered turn IDs and output options match.
     #[serde(
         rename = "itemsRevision",
         default,
