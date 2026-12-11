@@ -140,8 +140,10 @@ pub enum PiMessage {
         /// prompt lives entirely in `sections`.
         content: Value,
         /// Named prompt sections (`preamble`, `tools`, `rules`, `cwd`,
-        /// `docs`, `project_context`, ...) — string bodies, or `null`
-        /// to remove a section declared earlier.
+        /// `docs`, `project_context`, `model` since pi 1.9.1, ...) —
+        /// string bodies, or `null` to remove a section declared earlier.
+        /// The `model` section names the model the request goes to and is
+        /// re-sent when the model is switched.
         #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
         sections: serde_json::Map<String, Value>,
         /// Full tool declarations (`name`, `description`, `parameters`)
