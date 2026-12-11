@@ -853,6 +853,9 @@ pub enum CodexErrorInfo {
     /// The organization's spend limit was reached.
     #[serde(rename = "organizationSpendLimitExceeded")]
     OrganizationSpendLimitExceeded,
+    /// The spend limit of the gateway the request went through was reached.
+    #[serde(rename = "gatewaySpendLimitExceeded")]
+    GatewaySpendLimitExceeded,
     #[serde(rename = "rateLimitExceeded")]
     RateLimitExceeded,
     #[serde(rename = "flexUnavailable")]

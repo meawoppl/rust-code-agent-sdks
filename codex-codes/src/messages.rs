@@ -1489,6 +1489,10 @@ mod tests {
                 "organizationSpendLimitExceeded",
                 CodexErrorInfo::OrganizationSpendLimitExceeded,
             ),
+            (
+                "gatewaySpendLimitExceeded",
+                CodexErrorInfo::GatewaySpendLimitExceeded,
+            ),
         ] {
             let decoded: CodexErrorInfo = serde_json::from_value(serde_json::json!(code)).unwrap();
             assert_eq!(decoded, expected);
