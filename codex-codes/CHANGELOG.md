@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.33] - 2026-12-12
+
+Re-pin to Codex CLI **0.177.3** (was 0.177.1), published on npm just after
+the nightly drift run. No wire changes.
+
+### Notes
+
+- The `generate-json-schema` output of 0.177.1 and 0.177.3 is byte-identical
+  (`diff -r`), and `check_codex_schema_drift.py` against `openai/codex@main`
+  is clean.
+- Model catalog: the 0.177.3 binary bundles 15 slugs. Compared with 0.177.1,
+  it adds `gpt-6.3-astra`, which 0.169.32 already models as
+  `CodexModel::Gpt63Astra`. All 15 slugs are in `models.rs`, so it is
+  unchanged.
+
 ## [0.169.32] - 2026-12-11
 
 Still tested against Codex CLI **0.177.1** (latest on npm).
