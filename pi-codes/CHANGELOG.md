@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-12
+
+Re-pin to pi **1.10.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+`dist/cli/{args,agent-dir-arg}.d.ts`, `dist/core/{messages,bash-executor}.d.ts`,
+pi-ai `dist/types.d.ts` and pi-agent-core are identical to 1.9.1. No wire
+changes; the live suite passes unmodified.
+
+- pi's changes are confined to the extension API
+  (`pi.registerPendingNamespace()` / `getPendingNamespaces()`), the `codemode`
+  tool, the TUI renderer, llama.cpp thinking levels, and provider model data
+  (`gpt-6.3-astra` on `openai` / `openai-codex`). Model ids stay plain
+  strings here, so nothing needs modeling.
+- pi fixed the system prompt's `model` section naming the previous model after
+  a model switch.
+
 ## [1.9.1] - 2026-12-11
 
 Re-pin to pi **1.9.1**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
