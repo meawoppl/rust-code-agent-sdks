@@ -3485,6 +3485,10 @@ pub struct ApiRetryMessage {
     /// session budget (CLI 2.1.261+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_response: Option<ApiRetryNoResponse>,
+    /// Present only while the retry waits for the account's usage limit to
+    /// reset (CLI 2.1.348+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage_limit: Option<ApiRetryUsageLimit>,
     /// From the third server error in a row of one model call that lost
     /// auto mode's check; see [`AutoModeCheckBlock`]. A malformed value
     /// reads as absent (CLI 2.1.337+).
@@ -3508,6 +3512,19 @@ pub struct ApiRetryNoResponse {
     pub waited_ms: u64,
     /// How long the retry will wait for them.
     pub retry_wait_ms: u64,
+}
+
+/// The usage limit a retry is waiting on, carried as
+/// [`ApiRetryMessage::usage_limit`]. One wait lasts at most six hours, so a
+/// retry can come before `resets_at` and be refused again.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ApiRetryUsageLimit {
+    /// Which limit, with the values of `RateLimitInfo::rate_limit_type`
+    /// (an open set). Absent when the API didn't name one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate_limit_type: Option<String>,
+    /// When the limit resets, in unix seconds.
+    pub resets_at: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,4 +1,5 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// Current rate limit disposition.
@@ -457,6 +458,17 @@ pub struct RateLimitInfo {
     /// (CLI 2.1.259+).
     #[serde(rename = "unifiedWindows", skip_serializing_if = "Option::is_none")]
     pub unified_windows: Option<UnifiedRateLimitWindows>,
+    /// Usage of each limit that some models have to themselves, read from
+    /// the `anthropic-ratelimit-unified-usage-scopes` header of the same
+    /// response as `unifiedWindows`. Absent when that response had no such
+    /// header, or a malformed one. Marked `@internal` upstream
+    /// (CLI 2.1.347+).
+    #[serde(
+        rename = "usageScopes",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub usage_scopes: Option<RateLimitUsageScopes>,
     /// Overage status (e.g., rejected, allowed)
     #[serde(skip_serializing_if = "Option::is_none", rename = "overageStatus")]
     pub overage_status: Option<OverageStatus>,
@@ -758,6 +770,47 @@ pub struct UnifiedWindowUsage {
         skip_serializing_if = "Option::is_none"
     )]
     pub surpassed_threshold: Option<f64>,
+}
+
+/// Per-model usage limits, from [`RateLimitInfo::usage_scopes`]
+/// (CLI 2.1.347+). The plan has no such limit when `claimed` is absent and
+/// `others` is empty. The CLI does not age these readings, so compare
+/// `resets_at` with the clock.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RateLimitUsageScopes {
+    /// The limit that the response's request counted toward, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claimed: Option<ClaimedUsageScope>,
+    /// The remaining limits, keyed by `usage_scope` (as in `usage_scopes[]`
+    /// of `GET /api/organizations/{uuid}/usage`).
+    #[serde(default)]
+    pub others: BTreeMap<String, UsageScopeUsage>,
+}
+
+/// The usage scope a request counted toward, carried in
+/// [`RateLimitUsageScopes::claimed`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClaimedUsageScope {
+    /// The scope's identifier, as used for the keys of
+    /// [`RateLimitUsageScopes::others`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage_scope: Option<String>,
+    /// The scope's usage.
+    #[serde(flatten)]
+    pub usage: UsageScopeUsage,
+}
+
+/// Usage of a single per-model limit, carried in [`RateLimitUsageScopes`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UsageScopeUsage {
+    /// Fraction of the limit used, as a window's `utilization`.
+    pub utilization: f64,
+    /// Unix epoch seconds when the limit resets, as a window's `resetsAt`.
+    pub resets_at: u64,
+    /// True when an ordinary chat request would no longer fit under the
+    /// limit, or the limit refused this request. The top-level
+    /// [`RateLimitInfo::status`] can still read `allowed` then.
+    pub at_limit: bool,
 }
 
 /// Error code carried on a rate limit event when a request was refused.

@@ -78,7 +78,7 @@
 //! ⚠️ **Important**: The Claude CLI protocol is unstable and evolving. This crate
 //! automatically checks your Claude CLI version and warns if it's newer than tested.
 //!
-//! Current tested version: **2.1.346**
+//! Current tested version: **2.1.348**
 //!
 //! Report compatibility issues at: <https://github.com/meawoppl/rust-claude-codes/pulls>
 //!
@@ -166,23 +166,23 @@ pub use io::{
 pub use io::{
     AgentNote, AgentNoteKind, AgentNoteTarget, ApiErrorBodyKind, ApiErrorCut, ApiErrorHoldWording,
     ApiErrorMedia, ApiErrorMediaReason, ApiErrorParams, ApiErrorProvider, ApiErrorRefusal,
-    ApiErrorRemedy, ApiKeySource, ApiRetryMessage, ApiRetryNoResponse, ArtifactReadVersion,
-    AssistantErrorKind, AutoModeCheckBlock, AutoModeRule, AutoModeRuleList, BackgroundTaskInfo,
-    BackgroundTasksChangedMessage, BatchToolUse, ClientThinking, CloudSessionDeltaMessage,
-    CodeChangePublishedMessage, CommandInfo, CommandsChangedMessage, CompactBoundaryMessage,
-    CompactMetadata, CompactionTrigger, ConnectorFilesSaved, ContextAgent, ContextCategory,
-    ContextMcpTool, ContextMemoryFile, ContextOverLimit, ContextSkill, ContextUsage,
-    ControlRequestProgressMessage, CyberVerificationStatus, DevIntentKind, DevIntentMessage,
-    DevIntentTrigger, ElicitationCompleteMessage, FailedPersistedFile, FeedbackDraftQueuedMessage,
-    FileAttachmentsMissingMessage, FileRefusal, FileRefusalReason, FilesPersistedMessage,
-    HandbackReport, HeldPeerMessagePreview, HookNoVerdict, HookProgressMessage,
-    HookResponseMessage, HookStartedMessage, HostDroppedEnv, InformationalMessage,
-    InheritedAsksSettledMessage, InitMessage, InitPermissionMode, InstructionSizeWarningMessage,
-    KnownSystemEvent, LateAllowNotRunMessage, LateAllowNotRunReason, LocalCommandForm,
-    LocalCommandOutcome, LocalCommandOutcomeKind, LocalCommandOutputMessage, LocalCommandRun,
-    LostSessionWrite, McpConfigScope, McpMeta, McpServerConfigRef, McpServerError, McpTaskTimes,
-    MemoryPaths, MemoryRecallItem, MemoryRecallMessage, MessageOrigin, MessageRole, MirrorErrorKey,
-    MirrorErrorMessage, MissingFileAttachment, ModelRefusalFallbackMessage,
+    ApiErrorRemedy, ApiKeySource, ApiRetryMessage, ApiRetryNoResponse, ApiRetryUsageLimit,
+    ArtifactReadVersion, AssistantErrorKind, AutoModeCheckBlock, AutoModeRule, AutoModeRuleList,
+    BackgroundTaskInfo, BackgroundTasksChangedMessage, BatchToolUse, ClientThinking,
+    CloudSessionDeltaMessage, CodeChangePublishedMessage, CommandInfo, CommandsChangedMessage,
+    CompactBoundaryMessage, CompactMetadata, CompactionTrigger, ConnectorFilesSaved, ContextAgent,
+    ContextCategory, ContextMcpTool, ContextMemoryFile, ContextOverLimit, ContextSkill,
+    ContextUsage, ControlRequestProgressMessage, CyberVerificationStatus, DevIntentKind,
+    DevIntentMessage, DevIntentTrigger, ElicitationCompleteMessage, FailedPersistedFile,
+    FeedbackDraftQueuedMessage, FileAttachmentsMissingMessage, FileRefusal, FileRefusalReason,
+    FilesPersistedMessage, HandbackReport, HeldPeerMessagePreview, HookNoVerdict,
+    HookProgressMessage, HookResponseMessage, HookStartedMessage, HostDroppedEnv,
+    InformationalMessage, InheritedAsksSettledMessage, InitMessage, InitPermissionMode,
+    InstructionSizeWarningMessage, KnownSystemEvent, LateAllowNotRunMessage, LateAllowNotRunReason,
+    LocalCommandForm, LocalCommandOutcome, LocalCommandOutcomeKind, LocalCommandOutputMessage,
+    LocalCommandRun, LostSessionWrite, McpConfigScope, McpMeta, McpServerConfigRef, McpServerError,
+    McpTaskTimes, MemoryPaths, MemoryRecallItem, MemoryRecallMessage, MessageOrigin, MessageRole,
+    MirrorErrorKey, MirrorErrorMessage, MissingFileAttachment, ModelRefusalFallbackMessage,
     ModelRefusalNoFallbackMessage, ModelRestriction, NotificationMessage, OutputStyle,
     PeerAlwaysScope, PeerMessageDropReason, PeerMessageHoldCause, PeerMessageHoldMessage,
     PeerMessageHoldOutcome, PeerMessageHoldState, PeerMessageLane, PeerSessionClass,
