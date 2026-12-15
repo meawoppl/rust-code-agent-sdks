@@ -21,6 +21,7 @@ fn api_retry(frame: serde_json::Value) -> claude_codes::ApiRetryMessage {
     retry
 }
 
+/// A retry waiting on a named usage limit carries its type and reset time.
 #[test]
 fn api_retry_carries_usage_limit() {
     let frame = json!({
