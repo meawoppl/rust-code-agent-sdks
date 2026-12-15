@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.349] - 2026-12-15
+
+Tested against Claude CLI **2.1.347** (npm `latest` and `next`). It is a
+Bun AOT build with no JavaScript source, so the schema drift check exits 3
+(closes #646) and the snapshot still reflects 2.1.337. Evidence for this
+release: the live integration suite with its wrapping audit, a diff of the
+public Agent SDK types (`@anthropic-ai/claude-agent-sdk` 0.3.346 →
+0.3.347), and a check that every snapshot label and key still occurs in
+the binary (only `batch_tool_uses` is missing, as in 2.1.346).
+
+### Added
+
+- `RateLimitInfo::usage_scopes` (`usageScopes`) with `RateLimitUsageScopes`,
+  `ClaimedUsageScope` and `UsageScopeUsage`. These are per-model usage
+  limits read from the `anthropic-ratelimit-unified-usage-scopes` header:
+  `claimed` (the limit the request counted toward) and `others` (keyed by
+  usage scope), each with `utilization`, `resets_at` and `at_limit`. The
+  live wrapping audit caught it. Marked `@internal` upstream.
+
+### Notes
+
+- Agent SDK types that the crate does not model: `RewindFilesResult` gained
+  `skippedForFailedBackup`, the `get_task_output` response gained
+  `task_id`, and the host-side `registryPolicyFingerprint` option was
+  replaced by `readRegistryPolicy`. The other changes are doc-only.
+- Model catalog: the model-id set in the 2.1.347 binary is the same as in
+  2.1.346, so `ClaudeModel` is unchanged. The only set-diff hit,
+  `claude-opus-4-6-v1context` vs `…v1attached`, comes from glued AOT atoms.
+  Alias targets cannot be read from the AOT image, so they are unchecked.
+
 ## [2.1.348] - 2026-12-11
 
 Tested against Claude CLI **2.1.346**, published on npm's `next` tag
