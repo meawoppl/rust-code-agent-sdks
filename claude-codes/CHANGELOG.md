@@ -7,15 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.1.349] - 2026-12-15
 
-Tested against Claude CLI **2.1.347** (npm `latest` and `next`). It is a
-Bun AOT build with no JavaScript source, so the schema drift check exits 3
-(closes #646) and the snapshot still reflects 2.1.337. Evidence for this
-release: the live integration suite with its wrapping audit, a diff of the
-public Agent SDK types (`@anthropic-ai/claude-agent-sdk` 0.3.346 →
-0.3.347), and a check that every snapshot label and key still occurs in
-the binary (only `batch_tool_uses` is missing, as in 2.1.346).
+Tested against Claude CLI **2.1.348** (npm `latest` and `next`), and covers
+2.1.347 too. Both are Bun AOT builds with no JavaScript source, so the
+schema drift check exits 3 (closes #646) and the snapshot still reflects
+2.1.337. Evidence for this release: the live integration suite with its
+wrapping audit, diffs of the public Agent SDK types
+(`@anthropic-ai/claude-agent-sdk` 0.3.346 → 0.3.347 → 0.3.348), and a check
+that every snapshot label and key still occurs in both binaries (only
+`batch_tool_uses` is missing, as in 2.1.346).
 
 ### Added
+
+- `ApiRetryMessage::usage_limit` with `ApiRetryUsageLimit`
+  (`rate_limit_type`, `resets_at`), new in 2.1.348. It is present only while
+  a `system/api_retry` waits for the account's usage limit to reset.
 
 - `RateLimitInfo::usage_scopes` (`usageScopes`) with `RateLimitUsageScopes`,
   `ClaimedUsageScope` and `UsageScopeUsage`. These are per-model usage
@@ -30,8 +35,12 @@ the binary (only `batch_tool_uses` is missing, as in 2.1.346).
   `skippedForFailedBackup`, the `get_task_output` response gained
   `task_id`, and the host-side `registryPolicyFingerprint` option was
   replaced by `readRegistryPolicy`. The other changes are doc-only.
-- Model catalog: the model-id set in the 2.1.347 binary is the same as in
-  2.1.346, so `ClaudeModel` is unchanged. The only set-diff hit,
+- 2.1.348 Agent SDK changes the crate does not model: the
+  `UserPromptSubmit` hook input gained `attachments`, and a new
+  `rewind_replaces_restart_v2` init capability (an open set of strings
+  here). The other changes are doc-only.
+- Model catalog: the model-id sets in the 2.1.347 and 2.1.348 binaries are
+  the same as in 2.1.346, so `ClaudeModel` is unchanged. The only set-diff hit,
   `claude-opus-4-6-v1context` vs `…v1attached`, comes from glued AOT atoms.
   Alias targets cannot be read from the AOT image, so they are unchecked.
 
