@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.34] - 2026-12-15
+
+Re-pin to Codex CLI **0.177.4** (was 0.177.3) and refresh the v1 schema
+snapshot from `openai/codex@main` (closes #647). No wire-shape changes.
+
+### Changed
+
+- `CommandExecutionRequestApprovalParams.approval_id` now has a doc comment
+  that mirrors upstream. Since openai/codex#67933, a sandbox retry outside
+  the sandbox needs a fresh approval. That retry keeps the same `item_id`
+  and gets its own `approval_id`. Only the initial command approval sends
+  `None`. The snapshot diff changes only this description.
+
+### Notes
+
+- The `generate-json-schema` output of 0.177.3 and 0.177.4 is byte-identical
+  (`diff -r`).
+- Model catalog: the 0.177.4 binary bundles the same 15 slugs as 0.177.3,
+  and `codex-rs/models-manager/models.json` on main (51be6bf) adds none. All
+  of them are in `models.rs`, so it is unchanged.
+
 ## [0.169.33] - 2026-12-12
 
 Re-pin to Codex CLI **0.177.3** (was 0.177.1), published on npm just after
