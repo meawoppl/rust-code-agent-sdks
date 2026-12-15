@@ -1277,6 +1277,13 @@ pub struct CommandExecutionOutputDeltaNotification {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CommandExecutionRequestApprovalParams {
+    /// Unique identifier for this specific approval callback.
+    ///
+    /// A regular initial command approval uses `None`. A sandbox retry keeps
+    /// the same `item_id` and gets its own opaque `approval_id`. For
+    /// zsh-exec-bridge subcommand and stdin approvals, this is a distinct
+    /// callback id (a UUID) used to disambiguate routing; inspect `kind` to
+    /// tell them apart.
     #[serde(
         rename = "approvalId",
         default,
