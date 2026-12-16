@@ -302,3 +302,18 @@ cargo add tokio --optional             # Add as optional
 cargo remove old-package               # Remove a dependency
 cargo update                           # Update all to latest compatible
 ```
+
+## Scheduled maintenance
+
+For **Perform Release**, prepare the provider binaries, credentials and live harnesses
+as directed by the schedule. Run `scripts/scheduled-release-check.sh` and collect
+its exit status. If your shell tool returns a running job, poll that job through
+completion. A quiet log or an unfinished build is still in progress. Record the
+failing stage and exit code in the run report. Check for skipped live coverage
+before using a passing command as release evidence. Report any merged release PR
+and publication separately from the test result.
+
+For **Update Against Schema Drift**, check existing issues and in-flight PRs
+before starting another fix. Record the upstream version, any merged PR and
+any check that could not inspect its upstream schema. In particular, a green
+workflow that filed an extraction issue leaves that provider's schema unverified.
