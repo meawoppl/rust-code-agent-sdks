@@ -5338,6 +5338,14 @@ pub struct TaskStartedMessage {
     /// `refusesTaskMessages` name (CLI 2.1.340+).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepts_messages: Option<bool>,
+    /// Whether a message sent to the task while it waits wakes it to act on
+    /// that message. Seen as `true`, beside
+    /// [`accepts_messages`](Self::accepts_messages), on a foreground
+    /// `local_agent` start. 2.1.350 ships no schema text, so the meaning is
+    /// inferred from the wire and the CLI's internal `messageWake` name
+    /// (CLI 2.1.350+).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wakes_on_message: Option<bool>,
     pub uuid: String,
 }
 

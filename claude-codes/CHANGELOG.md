@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.350] - 2026-12-16
+
+Tested against Claude CLI **2.1.350** (npm `latest` and `next`). It is a Bun
+AOT build with no JavaScript source, so the schema drift check exits 3
+(closes #655) and the snapshot still reflects 2.1.337. Evidence for this
+release: the live integration suite with its wrapping audit, a diff of the
+public Agent SDK types (`@anthropic-ai/claude-agent-sdk` 0.3.348 → 0.3.350),
+a check that every snapshot label and key still occurs in the binary (only
+`batch_tool_uses` is missing, as in 2.1.348), and an unchanged set of model
+ids in the binary.
+
+### Added
+
+- `TaskStartedMessage::wakes_on_message`, new in 2.1.350. It is sent beside
+  `accepts_messages` on a `local_agent` start and says whether a message
+  sent to the task wakes it. The live wrapping audit caught it.
+
+### Notes
+
+- Agent SDK types that the crate does not model: the
+  `list_permission_rules` control request gained `liveReply`, and the
+  host-side settings resolution gained a `managedSettingsOverride` option and
+  report. The other changes are doc-only.
+
 ## [2.1.349] - 2026-12-15
 
 Tested against Claude CLI **2.1.348** (npm `latest` and `next`), and covers
