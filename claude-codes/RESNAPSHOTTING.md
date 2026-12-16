@@ -35,7 +35,7 @@ runtime introspection is also unavailable.
 The extractor detects this case (a `BUNAOT01` magic inside the module-graph
 payload; the string also appears in the Bun runtime of every build, so only
 an occurrence inside the payload counts) and raises `SourcelessBundleError`.
-The drift check exits **3**, and the nightly opens an issue rather than
+The drift check exits **3**, and the scheduled agent tracks the coverage gap rather than
 soft-skipping. Until there is another data source, verify an AOT build with
 the live tier and partial evidence:
 
@@ -61,8 +61,7 @@ keys), and diffs against the committed snapshot at
 python3 scripts/check_claude_schema_drift.py     # exit 0 = clean, 1 = drift, 2 = couldn't extract, 3 = AOT build, no source
 ```
 
-The nightly `.github/workflows/claude-schema-drift.yml` runs exactly this and
-opens a `claude-schema-drift`-labelled issue on drift. When it fires (or after
+The scheduled drift agent runs this check. When it detects drift (or after
 a `claude update`), follow the steps below to model the change, then accept the
 new snapshot with `python3 scripts/check_claude_schema_drift.py --update`.
 

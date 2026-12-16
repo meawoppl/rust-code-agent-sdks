@@ -3,7 +3,7 @@
 Each crate in this workspace wraps a vendor CLI. This page collects the
 install and update procedures from the providers' own docs, plus what we've
 verified on a live box. Keeping the local CLI current matters here: the
-nightly drift workflows compare our committed schemas/fingerprints against
+scheduled drift agent compares our committed schemas/fingerprints against
 the installed (or freshly-installed) tool, so "update the CLI" is step one
 of every re-snapshot cycle.
 
@@ -132,7 +132,7 @@ file — check contents, not existence, when probing credential state.
 
 ## After updating a CLI
 
-1. Run that crate's drift check locally (or wait for the nightly):
+1. Run that crate's drift check locally (or wait for the scheduled sweep):
    `scripts/check_claude_schema_drift.py`,
    `scripts/check_codex_schema_drift.py`, `opencode-codes`' drift tests,
    `scripts/check_muse_schema_drift.py`.

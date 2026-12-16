@@ -115,8 +115,8 @@ use antigravity_codes::{AntigravityModel, ModelBuilder};
 let model = ModelBuilder::gemini(AntigravityModel::Gemini38Flash, "api-key");
 ```
 
-A nightly workflow compares the table with the Gemini API's `models.list` and
-opens an issue when it drifts. Ids the table doesn't know, including retired
+The scheduled drift agent compares the table with the Gemini API's `models.list` and
+updates the crate when it drifts. Ids the table doesn't know, including retired
 ones, pass through as `AntigravityModel::Custom`.
 
 ### Answering the harness
@@ -184,7 +184,7 @@ pip download google-antigravity --no-deps -d /tmp/ag
 python3 ../scripts/codegen_antigravity.py --wheel /tmp/ag/*.whl
 ```
 
-Drift against the latest published wheel is checked nightly by
+Drift against the latest published wheel is checked on each scheduled sweep by
 `scripts/check_antigravity_schema_drift.py`, which reads ~30 KB of the 37 MB
 wheel using HTTP range requests.
 

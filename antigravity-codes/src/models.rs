@@ -9,8 +9,8 @@
 //! The table is the Gemini API `models.list` (checked 2026-11-30) filtered to
 //! `generateContent` text models, minus ids Google retires or routes elsewhere
 //! (see `antigravity-codes/tests/schemas/gemini_model_exclusions.txt`). The
-//! nightly `gemini-model-catalog.yml` workflow re-runs that comparison with
-//! `scripts/check_gemini_model_catalog.py` and opens an issue on drift.
+//! scheduled drift agent re-runs that comparison with
+//! `scripts/check_gemini_model_catalog.py`.
 //! Unknown or retired ids round-trip through [`AntigravityModel::Custom`].
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
