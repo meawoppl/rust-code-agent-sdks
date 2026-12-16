@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-16
+
+Re-pin to Muse Code **1.5.0** (`1.5.0-R11039.1`, from 1.4.28-R10562.1).
+No wire drift. `muse --help`, `muse exec --help` and `muse schema --help`
+are byte-identical to 1.4.28. The stream fingerprint matches the snapshot.
+An echo run with the same prompt emits the same 19 records, with the same
+payload types and payload key sets, as 1.4.28. The MSP (`muse serve`)
+schema changes are additive only: `finishReason` and `refusal` on
+`TurnCompleted` / `LastTurn`, `Item.summarizerUsage`, a `journalError`
+session-close reason, a nullable `reasoningEffort` on the session
+reasoning-effort params, and `compatibilityEpoch` 0 → 1. The crate does
+not model MSP.
 
 ### Added
 
