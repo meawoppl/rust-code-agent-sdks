@@ -25,8 +25,8 @@ Muse publishes no schema and no official SDK, so the wire is the contract:
   payload types not yet observed (the journal also records approvals,
   edits, and subagent lifecycle under a live provider) come back as
   `MusePayload::Unknown` instead of failing.
-- A nightly workflow re-captures echo runs against the freshly installed
-  CLI, fingerprints `payload_type → field set`, and files an issue on any
+- The scheduled drift agent re-captures echo runs against the freshly installed
+  CLI, fingerprints `payload_type → field set`, and investigates any
   drift from the committed snapshot
   (`tests/schemas/muse_stream_fingerprint.txt`).
 

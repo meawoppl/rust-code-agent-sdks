@@ -21,7 +21,7 @@ Each crate's version means **tested against**: the version names the newest
 CLI release the crate's live integration suite has actually passed against —
 never a target, never an aspiration. Installed CLIs typically release faster
 than the wire changes, so the running binary may be newer than the pin; the
-nightly drift checks watch the wire and the pin moves forward only when it
+scheduled drift checks watch the wire and the pin moves forward only when it
 actually changes.
 
 **Crate-side patch offsets.** When the crate needs a release of its own

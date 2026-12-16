@@ -29,8 +29,7 @@ python3 scripts/check_claude_schema_drift.py --update   # accept a new snapshot
 ```
 
 The snapshot lives at `claude-codes/tests/schemas/claude_stream_json_snapshot.txt`
-and the nightly `.github/workflows/claude-schema-drift.yml` opens a
-`claude-schema-drift`-labelled issue when the installed CLI drifts from it.
+and the scheduled drift agent compares it with the installed CLI.
 Full procedure — where the bundle lives, how to map schemas to crate types,
 what counts as drift, manual spelunking recipes — is in
 **`claude-codes/RESNAPSHOTTING.md`**.
@@ -39,8 +38,7 @@ what counts as drift, manual spelunking recipes — is in
 
 For every Codex or Claude drift remediation, complete the checklist in
 **[.github/model-catalog-drift.md](.github/model-catalog-drift.md)** and record
-the results in the issue or PR. The nightly workflows include it in their job
-summaries and drift reports. Wire-schema checks do not automatically inspect
+the results in the issue or PR. The scheduled agent records its findings in the run report. Wire-schema checks do not automatically inspect
 model catalogs: report unchecked sources explicitly, even when schemas match.
 The checklist also records the requirements for future automatic detection,
 compatible SDK releases, and downstream agent-portal updates.
@@ -313,7 +311,5 @@ failing stage and exit code in the run report. Check for skipped live coverage
 before using a passing command as release evidence. Report any merged release PR
 and publication separately from the test result.
 
-For **Update Against Schema Drift**, check existing issues and in-flight PRs
-before starting another fix. Record the upstream version, any merged PR and
-any check that could not inspect its upstream schema. In particular, a green
-workflow that filed an extraction issue leaves that provider's schema unverified.
+For **Update Against Schema Drift**, execute [the scheduled drift sweep](docs/scheduled-drift.md)
+on every firing, including when there are no existing issues.
