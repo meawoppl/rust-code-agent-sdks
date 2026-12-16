@@ -1721,6 +1721,42 @@ fn config_requirements_allowed_model_providers_round_trips() {
     assert!(wire.get("allowedModelProviders").is_none());
 }
 
+/// `ConfigRequirements.workspaceAnnouncements`, managed workspace
+/// announcements in display order (openai/codex#68311, #68341).
+#[test]
+fn config_requirements_workspace_announcements_round_trip() {
+    use codex_codes::protocol::{ConfigRequirements, WorkspaceAnnouncement};
+
+    let raw = serde_json::json!({
+        "workspaceAnnouncements": [
+            {
+                "id": "maint-1",
+                "message": "Maintenance tonight",
+                "title": "Heads up",
+                "buttonLabel": "Got it"
+            },
+            { "id": "plain", "message": "No title or label" }
+        ]
+    });
+    let reqs: ConfigRequirements = serde_json::from_value(raw.clone()).unwrap();
+    let announcements = reqs.workspace_announcements.as_deref().unwrap();
+    assert_eq!(
+        announcements[0],
+        WorkspaceAnnouncement {
+            id: "maint-1".into(),
+            message: "Maintenance tonight".into(),
+            title: Some("Heads up".into()),
+            button_label: Some("Got it".into()),
+        }
+    );
+    assert_eq!(announcements[1].title, None);
+    assert_eq!(announcements[1].button_label, None);
+    assert_eq!(serde_json::to_value(&reqs).unwrap(), raw);
+
+    let wire = serde_json::to_value(ConfigRequirements::default()).unwrap();
+    assert!(wire.get("workspaceAnnouncements").is_none());
+}
+
 /// `Turn.clientTurnId` caller-supplied turn ID (openai/codex#66236).
 #[test]
 fn turn_client_turn_id_round_trips() {

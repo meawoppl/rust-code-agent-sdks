@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.35] - 2026-12-16
+
+Re-pin to Codex CLI **0.178.0** (was 0.177.4) and refresh both schema
+snapshots from `openai/codex@main` (closes #650).
+
+### Added
+
+- `ConfigRequirements.workspace_announcements` and the new
+  `WorkspaceAnnouncement` struct (`id`, `message`, optional `title` and
+  `button_label`). These are managed workspace announcements returned by
+  `configRequirements/read` in display order (openai/codex#68311, #68341).
+
+### Notes
+
+- Compared with 0.177.4, the 0.178.0 `generate-json-schema` output adds 21
+  defs and changes 6, all of which the main snapshot already had. 0.178.0
+  does not yet send `workspaceAnnouncements`. That field is only on main.
+- Model catalog: the 0.178.0 binary bundles the same 15 slugs, and
+  `codex-rs/models-manager/models.json` on main (959f6a8) adds none. All of
+  them are in `models.rs`, so it is unchanged.
+
 ## [0.169.34] - 2026-12-15
 
 Re-pin to Codex CLI **0.177.4** (was 0.177.3) and refresh the v1 schema

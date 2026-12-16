@@ -1771,6 +1771,13 @@ pub struct ConfigRequirements {
         skip_serializing_if = "Option::is_none"
     )]
     pub sqlite_home: Option<String>,
+    /// Managed workspace announcements in display order.
+    #[serde(
+        rename = "workspaceAnnouncements",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub workspace_announcements: Option<Vec<WorkspaceAnnouncement>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -11392,6 +11399,26 @@ pub struct WindowsWorldWritableWarningNotification {
     pub failed_scan: bool,
     #[serde(rename = "samplePaths", default)]
     pub sample_paths: Vec<String>,
+}
+
+/// A managed workspace announcement, returned in
+/// [`ConfigRequirements::workspace_announcements`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceAnnouncement {
+    /// Label for the dismiss button. `None` means use the client default.
+    #[serde(
+        rename = "buttonLabel",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub button_label: Option<String>,
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
