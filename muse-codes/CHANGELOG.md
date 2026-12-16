@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `MuseModel::Ember11` (`muse-ember-1.1`, released 2026-10-08). It is a
+  new visible row in the meta provider catalog shipped with Muse Code
+  1.5.0, with the same 1,007,997-token context window and 128,000 output
+  tokens as `muse-ember-1.0`. Verified live: a `--model muse-ember-1.1`
+  turn completes and reports the id in `run.model.configured` and
+  `run.usage`.
+
 ## [1.4.28] - 2026-12-08
 
 Re-pin to Muse Code **1.4.28** (`1.4.28-R10562.1`, from 1.4.25-R9361.1).
