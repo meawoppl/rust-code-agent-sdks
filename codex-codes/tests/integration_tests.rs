@@ -1721,6 +1721,112 @@ fn config_requirements_allowed_model_providers_round_trips() {
     assert!(wire.get("allowedModelProviders").is_none());
 }
 
+/// `ConfigRequirements.workspaceAnnouncements`, managed workspace
+/// announcements in display order (openai/codex#68311, #68341).
+#[test]
+fn config_requirements_workspace_announcements_round_trip() {
+    use codex_codes::protocol::{ConfigRequirements, WorkspaceAnnouncement};
+
+    let raw = serde_json::json!({
+        "workspaceAnnouncements": [
+            {
+                "id": "maint-1",
+                "message": "Maintenance tonight",
+                "title": "Heads up",
+                "buttonLabel": "Got it"
+            },
+            { "id": "plain", "message": "No title or label" }
+        ]
+    });
+    let reqs: ConfigRequirements = serde_json::from_value(raw.clone()).unwrap();
+    let announcements = reqs.workspace_announcements.as_deref().unwrap();
+    assert_eq!(
+        announcements[0],
+        WorkspaceAnnouncement {
+            id: "maint-1".into(),
+            message: "Maintenance tonight".into(),
+            title: Some("Heads up".into()),
+            button_label: Some("Got it".into()),
+        }
+    );
+    assert_eq!(announcements[1].title, None);
+    assert_eq!(announcements[1].button_label, None);
+    assert_eq!(serde_json::to_value(&reqs).unwrap(), raw);
+
+    let wire = serde_json::to_value(ConfigRequirements::default()).unwrap();
+    assert!(wire.get("workspaceAnnouncements").is_none());
+}
+
+/// `ConfigReadParams.excludeOrigins` opt-out of origin metadata
+/// (openai/codex#68460).
+#[test]
+fn config_read_params_exclude_origins_round_trip() {
+    use codex_codes::protocol::ConfigReadParams;
+
+    let raw = serde_json::json!({ "excludeOrigins": true, "includeLayers": false });
+    let params: ConfigReadParams = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(params.exclude_origins, Some(true));
+    assert_eq!(serde_json::to_value(&params).unwrap(), raw);
+
+    let wire = serde_json::to_value(ConfigReadParams::default()).unwrap();
+    assert!(wire.get("excludeOrigins").is_none());
+}
+
+/// `experimentalFeature/list` name filtering and compact `states` rows
+/// (openai/codex#68467).
+#[test]
+fn experimental_feature_list_compact_states_round_trip() {
+    use codex_codes::protocol::{
+        ExperimentalFeatureListParams, ExperimentalFeatureListResponse, ExperimentalFeatureStage,
+        ExperimentalFeatureState,
+    };
+
+    let params_raw = serde_json::json!({ "compact": true, "names": ["apps", "memories"] });
+    let params: ExperimentalFeatureListParams = serde_json::from_value(params_raw.clone()).unwrap();
+    assert_eq!(params.compact, Some(true));
+    assert_eq!(params.names.as_ref().map(|n| n.len()), Some(2));
+    assert_eq!(serde_json::to_value(&params).unwrap(), params_raw);
+
+    let raw = serde_json::json!({
+        "data": [],
+        "states": [
+            ["apps", "stable", true, true],
+            {
+                "name": "memories",
+                "stage": "beta",
+                "displayName": "Memories",
+                "enabled": false,
+                "defaultEnabled": false
+            }
+        ]
+    });
+    let resp: ExperimentalFeatureListResponse = serde_json::from_value(raw.clone()).unwrap();
+    assert_eq!(
+        resp.states[0],
+        ExperimentalFeatureState::State(
+            "apps".into(),
+            ExperimentalFeatureStage::Stable,
+            true,
+            true
+        )
+    );
+    match &resp.states[1] {
+        ExperimentalFeatureState::Full(feature) => {
+            assert_eq!(feature.display_name.as_deref(), Some("Memories"))
+        }
+        other => panic!("expected full record, got {other:?}"),
+    }
+    assert_eq!(serde_json::to_value(&resp).unwrap(), raw);
+
+    let regular: ExperimentalFeatureListResponse =
+        serde_json::from_value(serde_json::json!({ "data": [] })).unwrap();
+    assert!(regular.states.is_empty());
+    assert!(serde_json::to_value(&regular)
+        .unwrap()
+        .get("states")
+        .is_none());
+}
+
 /// `Turn.clientTurnId` caller-supplied turn ID (openai/codex#66236).
 #[test]
 fn turn_client_turn_id_round_trips() {

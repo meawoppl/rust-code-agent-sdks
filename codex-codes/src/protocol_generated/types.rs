@@ -1563,6 +1563,13 @@ pub enum ConfigLayerSource {
 pub struct ConfigReadParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cwd: Option<String>,
+    /// Return an empty `origins` map when only the configuration values are needed.
+    #[serde(
+        rename = "excludeOrigins",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub exclude_origins: Option<bool>,
     #[serde(
         rename = "includeLayers",
         default,
@@ -1771,6 +1778,13 @@ pub struct ConfigRequirements {
         skip_serializing_if = "Option::is_none"
     )]
     pub sqlite_home: Option<String>,
+    /// Managed workspace announcements in display order.
+    #[serde(
+        rename = "workspaceAnnouncements",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub workspace_announcements: Option<Vec<WorkspaceAnnouncement>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2181,10 +2195,16 @@ pub struct ExperimentalFeatureEnablementSetResponse {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ExperimentalFeatureListParams {
+    /// Return this page in `states` instead of `data`, keeping any display text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compact: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
+    /// Restrict the catalog to these names before pagination. Unknown names are ignored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<std::collections::BTreeSet<String>>,
     #[serde(rename = "threadId", default, skip_serializing_if = "Option::is_none")]
     pub thread_id: Option<String>,
 }
@@ -2192,6 +2212,7 @@ pub struct ExperimentalFeatureListParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ExperimentalFeatureListResponse {
+    /// Full feature records, empty in compact mode.
     #[serde(default)]
     pub data: Vec<ExperimentalFeature>,
     #[serde(
@@ -2200,6 +2221,18 @@ pub struct ExperimentalFeatureListResponse {
         skip_serializing_if = "Option::is_none"
     )]
     pub next_cursor: Option<String>,
+    /// Compact rows in catalog order. Omitted for a regular or empty page.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub states: Vec<ExperimentalFeatureState>,
+}
+
+/// `[name, stage, enabled, defaultEnabled]` when all display fields are null,
+/// otherwise the complete feature record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ExperimentalFeatureState {
+    State(String, ExperimentalFeatureStage, bool, bool),
+    Full(ExperimentalFeature),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -11392,6 +11425,26 @@ pub struct WindowsWorldWritableWarningNotification {
     pub failed_scan: bool,
     #[serde(rename = "samplePaths", default)]
     pub sample_paths: Vec<String>,
+}
+
+/// A managed workspace announcement, returned in
+/// [`ConfigRequirements::workspace_announcements`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceAnnouncement {
+    /// Label for the dismiss button. `None` means use the client default.
+    #[serde(
+        rename = "buttonLabel",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub button_label: Option<String>,
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
