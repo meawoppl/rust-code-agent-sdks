@@ -2042,6 +2042,73 @@ fn otel_requirements_reads_headers_helper() {
     .is_err());
 }
 
+/// `OtelRequirements` round-trips custom OTLP `resource_attributes`
+/// (openai/codex#68881) and omits them when unset.
+#[test]
+fn otel_requirements_reads_resource_attributes() {
+    use codex_codes::protocol::OtelRequirements;
+
+    let original = serde_json::json!({
+        "resource_attributes": { "deployment.environment": "prod", "team": "infra" }
+    });
+    let otel: OtelRequirements = serde_json::from_value(original.clone()).unwrap();
+    let attrs = otel.resource_attributes.as_ref().unwrap();
+    assert_eq!(
+        attrs.get("deployment.environment").map(String::as_str),
+        Some("prod")
+    );
+    assert_eq!(serde_json::to_value(&otel).unwrap(), original);
+
+    let wire = serde_json::to_value(OtelRequirements::default()).unwrap();
+    assert!(wire.get("resource_attributes").is_none());
+}
+
+/// `account/workspaceMessages/read` reads the optional gateway state, and
+/// `account/organizationMessages/dismiss` params use camelCase keys
+/// (openai/codex#68916).
+#[test]
+fn organization_message_gateway_state_and_dismiss() {
+    use codex_codes::protocol::{
+        methods, DismissOrganizationMessageParams, DismissOrganizationMessageResponse,
+        GetWorkspaceMessagesResponse,
+    };
+
+    let wire = serde_json::json!({
+        "featureEnabled": true,
+        "messages": [],
+        "gateway": { "scopeId": "org_1", "dismissedMessageId": "msg_9" }
+    });
+    let resp: GetWorkspaceMessagesResponse = serde_json::from_value(wire.clone()).unwrap();
+    let gateway = resp.gateway.as_ref().unwrap();
+    assert_eq!(gateway.scope_id, "org_1");
+    assert_eq!(gateway.dismissed_message_id.as_deref(), Some("msg_9"));
+    assert_eq!(serde_json::to_value(&resp).unwrap(), wire);
+
+    let legacy: GetWorkspaceMessagesResponse =
+        serde_json::from_value(serde_json::json!({ "featureEnabled": false, "messages": [] }))
+            .unwrap();
+    assert!(legacy.gateway.is_none());
+    assert!(serde_json::to_value(&legacy)
+        .unwrap()
+        .get("gateway")
+        .is_none());
+
+    let params = DismissOrganizationMessageParams {
+        scope_id: "org_1".into(),
+        message_id: "msg_9".into(),
+    };
+    assert_eq!(
+        serde_json::to_value(&params).unwrap(),
+        serde_json::json!({ "scopeId": "org_1", "messageId": "msg_9" })
+    );
+    let _: DismissOrganizationMessageResponse =
+        serde_json::from_value(serde_json::json!({})).unwrap();
+    assert_eq!(
+        methods::ACCOUNT_ORGANIZATIONMESSAGES_DISMISS,
+        "account/organizationMessages/dismiss"
+    );
+}
+
 /// `process/exited` reads the new `outputDrainTimedOut` flag, and older
 /// servers that omit it still parse.
 #[test]

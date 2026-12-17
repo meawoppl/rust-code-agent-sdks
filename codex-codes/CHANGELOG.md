@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.38] - 2026-12-17
+
+Refresh both schema snapshots from `openai/codex@main` (4e9173162c). Still
+tested against Codex CLI **0.178.0**.
+
+### Added
+
+- The `account/organizationMessages/dismiss` client request
+  (`methods::ACCOUNT_ORGANIZATIONMESSAGES_DISMISS`) with
+  `DismissOrganizationMessageParams` (`scopeId`, `messageId`) and an empty
+  `DismissOrganizationMessageResponse` (openai/codex#68916).
+- `GatewayOrganizationMessageState` (`scopeId`, optional
+  `dismissedMessageId`) and an optional `gateway` field on
+  `GetWorkspaceMessagesResponse`. It is present only for enrolled gateway
+  delivery and is omitted from the wire when unset.
+- `resource_attributes` on `OtelRequirements`: custom OTLP resource
+  attributes for managed requirements (openai/codex#68881).
+
+### Notes
+
+- Model catalog: `codex-rs/models-manager/models.json` on main (524241f3d8)
+  lists the same 15 slugs, and all of them are in `models.rs`.
+
 ## [0.169.37] - 2026-12-17
 
 Refresh both schema snapshots from `openai/codex@main` (8751fb7bf2). Still

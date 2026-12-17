@@ -1974,6 +1974,22 @@ pub enum DesktopOnboardingEntrypoint {
     Life_sciences,
 }
 
+/// Params of `account/organizationMessages/dismiss`: dismiss a gateway
+/// organization announcement. The dismissal is recorded locally under
+/// `CODEX_HOME`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct DismissOrganizationMessageParams {
+    #[serde(rename = "scopeId", default)]
+    pub scope_id: String,
+    #[serde(rename = "messageId", default)]
+    pub message_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct DismissOrganizationMessageResponse {}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum DynamicToolCallOutputContentItem {
@@ -3064,6 +3080,22 @@ pub struct FuzzyFileSearchSessionUpdatedNotification {
 #[serde(rename_all = "camelCase")]
 pub struct GatewayOAuthCancelResponse {}
 
+/// Gateway delivery state on `account/workspaceMessages/read`
+/// (`GetWorkspaceMessagesResponse::gateway`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct GatewayOrganizationMessageState {
+    #[serde(rename = "scopeId", default)]
+    pub scope_id: String,
+    /// Id of the announcement already dismissed for this scope, if any.
+    #[serde(
+        rename = "dismissedMessageId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub dismissed_message_id: Option<String>,
+}
+
 /// Sent on `account/gatewayOAuth/changed` as an explicit gateway OAuth
 /// sign-in progresses.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -3462,6 +3494,10 @@ pub enum McpServerOauthClientRegistration {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GetWorkspaceMessagesResponse {
+    /// Present only for enrolled gateway delivery; dismissal is local to
+    /// `CODEX_HOME`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gateway: Option<GatewayOrganizationMessageState>,
     #[serde(rename = "featureEnabled", default)]
     pub feature_enabled: bool,
     #[serde(default)]
@@ -5949,6 +5985,9 @@ pub struct OtelRequirements {
     pub metrics_exporter: Option<OtelExporter>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub span_attributes: Option<std::collections::BTreeMap<String, String>>,
+    /// Custom OTLP resource attributes attached to every exported signal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_attributes: Option<std::collections::BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tracestate:
         Option<std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>>,
