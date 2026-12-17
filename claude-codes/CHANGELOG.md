@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.351] - 2026-12-17
+
+Tested against Claude CLI **2.1.351** (npm `latest` and `next`). This is a
+re-pin only, with no type changes. 2.1.351 is a Bun AOT build, so the
+schema drift check exits 3 and the snapshot still reflects 2.1.337. Evidence
+for this release:
+
+- The live integration suite passed, including the
+  `live_subagent_session_is_fully_wrapped` wrapping audit (609 passed,
+  0 failed).
+- The `.d.ts` files of `@anthropic-ai/claude-agent-sdk` 0.3.350 and 0.3.351
+  are byte-identical.
+- Every snapshot label and key still occurs in the binary. No key went
+  missing compared with 2.1.350.
+- The model ids in the binary are the same as in 2.1.350.
+
 ## [2.1.350] - 2026-12-16
 
 Tested against Claude CLI **2.1.350** (npm `latest` and `next`). It is a Bun
