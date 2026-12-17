@@ -3,10 +3,10 @@ use codex_codes::io::items::{
 };
 use codex_codes::protocol::{
     ConfigReadResponse, FeedbackSaveParams, FeedbackSaveResponse, FeedbackUploadResponse,
-    GatewayOAuthChangedNotification, GatewayOAuthLoginParams, GatewayOAuthLoginResponse,
-    GatewayOAuthReadParams, GatewayOAuthReadResponse, GetAccountRateLimitsParams,
-    GetAccountRateLimitsResponse, McpServerStatus, ModelListParams, Thread, ThreadListParams,
-    TurnToolOutput,
+    FunctionCallOutputKind, GatewayOAuthChangedNotification, GatewayOAuthLoginParams,
+    GatewayOAuthLoginResponse, GatewayOAuthReadParams, GatewayOAuthReadResponse,
+    GetAccountRateLimitsParams, GetAccountRateLimitsResponse, McpServerStatus, ModelListParams,
+    Thread, ThreadItemPayload, ThreadListParams, TurnToolOutput,
 };
 use codex_codes::{
     JsonRpcMessage, JsonRpcNotification, McpServerElicitationRequestParams, Notification,
@@ -460,6 +460,46 @@ fn turn_tool_output_retain_round_trips() {
     );
     let back: TurnToolOutput = serde_json::from_value(wire).unwrap();
     assert_eq!(back, retained);
+
+    let delegated = TurnToolOutput {
+        kind: Some(FunctionCallOutputKind::Delegation),
+        ..retained
+    };
+    let wire = serde_json::to_value(&delegated).unwrap();
+    assert_eq!(wire["kind"], "delegation");
+    let back: TurnToolOutput = serde_json::from_value(wire).unwrap();
+    assert_eq!(back, delegated);
+}
+
+/// ThreadItemPayload::FunctionCallOutput decodes `isSteer` and `kind`, and omits both when unset.
+#[test]
+fn function_call_output_item_decodes_steer_and_kind() {
+    let wire = serde_json::json!({
+        "type": "functionCallOutput",
+        "id": "item-1",
+        "name": "spawn_agent",
+        "output": "done",
+        "isSteer": true,
+        "kind": "automation"
+    });
+    let item: ThreadItemPayload = serde_json::from_value(wire.clone()).unwrap();
+    match &item {
+        ThreadItemPayload::FunctionCallOutput { is_steer, kind, .. } => {
+            assert!(is_steer);
+            assert_eq!(*kind, Some(FunctionCallOutputKind::Automation));
+        }
+        other => panic!("unexpected item: {other:?}"),
+    }
+    assert_eq!(serde_json::to_value(&item).unwrap(), wire);
+
+    let legacy = serde_json::json!({
+        "type": "functionCallOutput",
+        "id": "item-2",
+        "name": "lookup",
+        "output": "ok"
+    });
+    let item: ThreadItemPayload = serde_json::from_value(legacy.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&item).unwrap(), legacy);
 }
 
 /// GetAccountRateLimitsResponse decodes ordinaryUsageAllowed and RateLimitSnapshot.normalModelSlug, round-tripping both.

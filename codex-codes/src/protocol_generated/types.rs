@@ -2967,6 +2967,18 @@ pub enum FunctionCallOutputBody {
     Items(Vec<FunctionCallOutputContentItem>),
 }
 
+/// How the sender classifies a tool output for display. This grants no
+/// authority (openai/codex#68719).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum FunctionCallOutputKind {
+    #[serde(rename = "toolResult")]
+    ToolResult,
+    #[serde(rename = "delegation")]
+    Delegation,
+    #[serde(rename = "automation")]
+    Automation,
+}
+
 /// Responses-API compatible content items a tool call can return — the
 /// subset of ContentItem supported as function call outputs (0.148 upstream).
 /// Wire tags and fields are snake_case, unlike most v2 types.
@@ -9310,6 +9322,18 @@ pub enum ThreadItemPayload {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         namespace: Option<String>,
         output: FunctionCallOutputBody,
+        /// A delivery to an active turn: it can be a prompt but cannot open
+        /// the turn summary (openai/codex#68719). Omitted when `false`.
+        #[serde(
+            rename = "isSteer",
+            default,
+            skip_serializing_if = "std::ops::Not::not"
+        )]
+        is_steer: bool,
+        /// Sender-provided classification; `None` for unclassified outputs
+        /// (openai/codex#68719).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        kind: Option<FunctionCallOutputKind>,
     },
 }
 
@@ -11164,6 +11188,11 @@ pub struct TurnToolOutput {
     /// (openai/codex#52686). Omitted from the wire when `false`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub retain: bool,
+    /// Display classification (openai/codex#68719). Delegation and automation
+    /// prompts require string output, and only an opening prompt can appear
+    /// in a turn summary. `None` keeps legacy detection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<FunctionCallOutputKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
