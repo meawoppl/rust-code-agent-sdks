@@ -5159,6 +5159,22 @@ pub enum McpToolCallStatus {
     Failed,
 }
 
+/// Environment selected for resolving file links when an assistant message
+/// was written. These paths describe the originating computer and confer no
+/// access to its files.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MessageFileEnvironment {
+    pub environment_id: String,
+    /// Working directory of the originating step, used to resolve relative
+    /// links. Earlier messages may contain only workspace roots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<LegacyAppPathString>,
+    /// Absolute workspace roots in the originating computer's native path
+    /// format.
+    pub workspace_roots: Vec<LegacyAppPathString>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct MemoryCitation {
@@ -9054,6 +9070,14 @@ pub enum ThreadItemPayload {
     AgentMessage {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         delivery: Option<AgentMessageDelivery>,
+        /// File location captured with this message. Older history may lack
+        /// this information.
+        #[serde(
+            rename = "fileEnvironment",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        file_environment: Option<MessageFileEnvironment>,
         id: String,
         #[serde(
             rename = "memoryCitation",

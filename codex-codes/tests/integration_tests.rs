@@ -280,6 +280,54 @@ fn startup_gateway_oauth_target_round_trips() {
     assert_eq!(serde_json::to_value(&handoff).unwrap(), wire);
 }
 
+/// Agent message items carry an optional `fileEnvironment` (openai/codex#68845).
+#[test]
+fn agent_message_file_environment_round_trip() {
+    use codex_codes::protocol::{MessageFileEnvironment, ThreadItemPayload};
+
+    let json = serde_json::json!({
+        "type": "agentMessage",
+        "id": "msg-1",
+        "text": "see [lib](src/lib.rs)",
+        "fileEnvironment": {
+            "environmentId": "remote",
+            "cwd": "/workspace/repo/src",
+            "workspaceRoots": ["/workspace/repo"]
+        }
+    });
+    let item: ThreadItemPayload = serde_json::from_value(json.clone()).unwrap();
+    match &item {
+        ThreadItemPayload::AgentMessage {
+            file_environment, ..
+        } => {
+            let env: &MessageFileEnvironment = file_environment.as_ref().unwrap();
+            assert_eq!(env.environment_id, "remote");
+            assert!(env.cwd.is_some());
+            assert_eq!(env.workspace_roots.len(), 1);
+        }
+        other => panic!("expected agentMessage, got {other:?}"),
+    }
+    assert_eq!(serde_json::to_value(&item).unwrap(), json);
+
+    let roots_only = serde_json::json!({
+        "environmentId": "local",
+        "workspaceRoots": []
+    });
+    let env: MessageFileEnvironment = serde_json::from_value(roots_only.clone()).unwrap();
+    assert!(env.cwd.is_none());
+    assert_eq!(serde_json::to_value(&env).unwrap(), roots_only);
+
+    let bare: ThreadItemPayload = serde_json::from_value(serde_json::json!({
+        "type": "agentMessage", "id": "msg-2", "text": ""
+    }))
+    .unwrap();
+    assert!(!serde_json::to_value(&bare)
+        .unwrap()
+        .as_object()
+        .unwrap()
+        .contains_key("fileEnvironment"));
+}
+
 /// Agent message items carry optional `moderation`; queued submissions carry optional `responsesapiClientMetadata`.
 #[test]
 fn agent_message_moderation_and_queued_metadata_round_trip() {

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.37] - 2026-12-17
+
+Refresh both schema snapshots from `openai/codex@main` (8751fb7bf2). Still
+tested against Codex CLI **0.178.0**.
+
+### Added
+
+- The `MessageFileEnvironment` struct (`environmentId`, optional `cwd`,
+  `workspaceRoots`). It records the environment used to resolve file links
+  when an assistant message was written; the paths describe the originating
+  computer and grant no file access (openai/codex#68845).
+- `file_environment` (`fileEnvironment`) on `ThreadItemPayload::AgentMessage`.
+  Older history may omit it; it is omitted from the wire when unset.
+
+### Notes
+
+- Model catalog: `codex-rs/models-manager/models.json` on main (8751fb7bf2)
+  lists the same 15 slugs, and all of them are in `models.rs`.
+
 ## [0.169.36] - 2026-12-17
 
 Refresh both schema snapshots from `openai/codex@main` (16dc7ef1e1). Still
