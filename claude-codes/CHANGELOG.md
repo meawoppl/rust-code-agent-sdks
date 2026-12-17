@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.352] - 2026-12-17
+
+Tested against Claude CLI **2.1.352** (npm `latest` and `next`). 2.1.352 is
+a Bun AOT build, so the schema drift check exits 3 and the snapshot still
+reflects 2.1.337. Evidence for this release:
+
+- The live wrapping audit (`live_subagent_session_is_fully_wrapped`) found
+  the new field below. The rest of the live suite passed.
+- `@anthropic-ai/claude-agent-sdk` 0.3.351 → 0.3.352: the `.d.ts` changes
+  are settings-schema and doc-comment only (sandbox `allowRead`/`askWrite`
+  path rules, `network.trustGitOverSsh`), none of which this crate models.
+- Every snapshot label and key still occurs in the binary. As before, only
+  `batch_tool_uses` is missing.
+
+### Added
+
+- `ToolResultMeta::parts`: an ordered list of `ToolResultPart { kind,
+  length }` that describes what the text of an AskUserQuestion, Grep or
+  Glob result, or of a foreground agent's framed result, is made of. Lengths
+  are in UTF-16 code units. `ToolResultPartKind` is an open set with 15
+  known kinds (`wording`, `empty`, `question`, `answer`, `response`, `note`,
+  `report`, `files`, `hits`, `counts`, `past_end`, `limit`, `total_matches`,
+  `total_files`, `other`) and an `Unknown(String)` passthrough. A malformed
+  value reads as absent.
+
+### Notes
+
+- Model catalog: the aliases (`sonnet[1m]`, `opus[1m]`, `fable[1m]`,
+  `opusplan`) and the concrete model ids are unchanged from 2.1.351. The
+  literal strings `claude-{fable-5-2,opus-5-5,opus-5,sonnet-5-5}[1m]` are no
+  longer interned in the binary. Concrete `[1m]` ids already pass through as
+  `ClaudeModel::Custom`, so `models.rs` does not change.
+
 ## [2.1.351] - 2026-12-17
 
 Tested against Claude CLI **2.1.351** (npm `latest` and `next`). This is a
