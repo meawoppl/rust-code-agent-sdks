@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Refresh both schema snapshots from `openai/codex@main` (951b67c536). Still
+tested against Codex CLI **0.179.0**.
+
+### Added
+
+- Optional `pathUri` on `ThreadItemPayload::ImageView` and
+  `ImageGenerationInputImage`, plus `savedPathUri` and `savedPathDisplay`
+  on `ThreadItemPayload::ImageGeneration` (openai/codex#69103). Older
+  servers omit them, and they are left off the wire when unset.
+
+### Notes
+
+- The experimental `ThreadTurnMetadataRecord` also gained `savedPathUri`;
+  it stays unmodeled, so this is a snapshot-only change.
+- Model catalog: `codex-rs/models-manager/models.json` on main (951b67c536)
+  lists the same 15 slugs, and all of them are in `models.rs`.
+
 ## [0.169.39] - 2026-12-18
 
 Refresh both schema snapshots from `openai/codex@main` (19a97c7e7c). Re-pin

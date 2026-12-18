@@ -1540,6 +1540,77 @@ fn image_generation_item_accepts_file_id_or_inline_result() {
     assert!(wire.get("result").is_none());
 }
 
+/// `imageView` and `imageGeneration` items carry environment path URIs
+/// (openai/codex#69103); items without them still parse and stay off the wire.
+#[test]
+fn image_items_carry_environment_path_uris() {
+    use codex_codes::protocol::{
+        EnvironmentPathUri, ThreadItem as ProtocolThreadItem, ThreadItemPayload,
+    };
+
+    let view: ProtocolThreadItem = serde_json::from_value(serde_json::json!({
+        "type": "imageView",
+        "id": "iv_1",
+        "path": "/tmp/shot.png",
+        "pathUri": "env://build/tmp/shot.png"
+    }))
+    .unwrap();
+    let ThreadItemPayload::ImageView { path_uri, .. } = &view.payload else {
+        panic!("expected ImageView");
+    };
+    assert_eq!(
+        *path_uri,
+        Some(EnvironmentPathUri("env://build/tmp/shot.png".into()))
+    );
+    assert_eq!(
+        serde_json::to_value(&view).unwrap()["pathUri"],
+        "env://build/tmp/shot.png"
+    );
+
+    let generated: ProtocolThreadItem = serde_json::from_value(serde_json::json!({
+        "type": "imageGeneration",
+        "id": "ig_9",
+        "status": "completed",
+        "fileId": "file_1",
+        "savedPath": "/out/image.png",
+        "savedPathUri": "env://build/out/image.png",
+        "savedPathDisplay": "C:\\out\\image.png",
+        "inputImages": [{
+            "path": "/tmp/reference.png",
+            "pathUri": "env://build/tmp/reference.png",
+            "sha256": "cd".repeat(32)
+        }]
+    }))
+    .unwrap();
+    let ThreadItemPayload::ImageGeneration {
+        saved_path_uri,
+        saved_path_display,
+        input_images,
+        ..
+    } = &generated.payload
+    else {
+        panic!("expected ImageGeneration");
+    };
+    assert_eq!(
+        *saved_path_uri,
+        Some(EnvironmentPathUri("env://build/out/image.png".into()))
+    );
+    assert_eq!(saved_path_display.as_deref(), Some("C:\\out\\image.png"));
+    assert_eq!(
+        input_images.as_ref().unwrap()[0].path_uri,
+        Some(EnvironmentPathUri("env://build/tmp/reference.png".into()))
+    );
+
+    let legacy: ProtocolThreadItem = serde_json::from_value(serde_json::json!({
+        "type": "imageView",
+        "id": "iv_2",
+        "path": "/tmp/old.png"
+    }))
+    .unwrap();
+    let wire = serde_json::to_value(&legacy).unwrap();
+    assert!(wire.get("pathUri").is_none());
+}
+
 /// A completed `imageGeneration` item records the local `inputImages` it read;
 /// older items without the field still parse.
 #[test]
@@ -1577,6 +1648,7 @@ fn image_generation_item_carries_input_images() {
         Some(
             &[ImageGenerationInputImage {
                 path: LegacyAppPathString("/tmp/reference.png".into()),
+                path_uri: None,
                 sha256: sha.clone(),
             }][..]
         )
