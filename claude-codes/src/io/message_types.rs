@@ -857,6 +857,134 @@ pub struct ToolResultMeta {
         deserialize_with = "deserialize_lenient_option"
     )]
     pub mcp_server: Option<ToolMcpServer>,
+    /// What the one text of an AskUserQuestion, Grep or Glob result, or of
+    /// a foreground agent's framed result, is made of, in order. Use the
+    /// parts only where every [`kind`](ToolResultPart::kind) is known and the
+    /// lengths add up to the text's length. Stored and sent as the
+    /// `for_claude` text is. Absent where a hook or a plugin changed the
+    /// result, where the text was saved to a file or appended to, for a call
+    /// inside a script, and from older builds. A malformed value reads as
+    /// absent. Marked `@internal` upstream (CLI 2.1.352+).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_lenient_option"
+    )]
+    pub parts: Option<Vec<ToolResultPart>>,
+}
+
+/// One segment of a tool result's text, as listed on
+/// [`ToolResultMeta::parts`] (CLI 2.1.352+).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ToolResultPart {
+    /// What this segment holds.
+    pub kind: ToolResultPartKind,
+    /// The segment's length in UTF-16 code units.
+    pub length: u64,
+}
+
+/// [`ToolResultPart::kind`]. Open set: a host that meets an
+/// [`Unknown`](Self::Unknown) kind should not use the parts at all.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ToolResultPartKind {
+    /// Claude Code's own words for Claude.
+    Wording,
+    /// Claude Code's words for no answer, no report or no match.
+    Empty,
+    /// An AskUserQuestion question.
+    Question,
+    /// The answer to the preceding question.
+    Answer,
+    /// What the person typed in place of answers.
+    Response,
+    /// Claude Code's notes on an agent's report, such as a warning. Lines
+    /// are indented by two spaces.
+    Note,
+    /// The agent's report. Lines are indented by two spaces.
+    Report,
+    /// Paths a search found, one to a line.
+    Files,
+    /// ripgrep's matching lines, one to a line.
+    Hits,
+    /// Paths with their match counts, one to a line.
+    Counts,
+    /// Claude Code's words for a page that starts past the last match.
+    PastEnd,
+    /// The number of entries at which the list was cut (digits).
+    Limit,
+    /// The whole search's match count (digits).
+    TotalMatches,
+    /// The whole search's file count (digits).
+    TotalFiles,
+    /// Text a host shows as it is.
+    Other,
+    /// A value not yet known to this version of the crate.
+    Unknown(String),
+}
+
+impl ToolResultPartKind {
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Wording => "wording",
+            Self::Empty => "empty",
+            Self::Question => "question",
+            Self::Answer => "answer",
+            Self::Response => "response",
+            Self::Note => "note",
+            Self::Report => "report",
+            Self::Files => "files",
+            Self::Hits => "hits",
+            Self::Counts => "counts",
+            Self::PastEnd => "past_end",
+            Self::Limit => "limit",
+            Self::TotalMatches => "total_matches",
+            Self::TotalFiles => "total_files",
+            Self::Other => "other",
+            Self::Unknown(s) => s.as_str(),
+        }
+    }
+}
+
+impl fmt::Display for ToolResultPartKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<&str> for ToolResultPartKind {
+    fn from(s: &str) -> Self {
+        match s {
+            "wording" => Self::Wording,
+            "empty" => Self::Empty,
+            "question" => Self::Question,
+            "answer" => Self::Answer,
+            "response" => Self::Response,
+            "note" => Self::Note,
+            "report" => Self::Report,
+            "files" => Self::Files,
+            "hits" => Self::Hits,
+            "counts" => Self::Counts,
+            "past_end" => Self::PastEnd,
+            "limit" => Self::Limit,
+            "total_matches" => Self::TotalMatches,
+            "total_files" => Self::TotalFiles,
+            "other" => Self::Other,
+            other => Self::Unknown(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for ToolResultPartKind {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolResultPartKind {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Ok(Self::from(s.as_str()))
+    }
 }
 
 /// The MCP server serving an `mcp__*` tool ([`ToolResultMeta::mcp_server`],

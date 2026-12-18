@@ -78,7 +78,7 @@
 //! ⚠️ **Important**: The Claude CLI protocol is unstable and evolving. This crate
 //! automatically checks your Claude CLI version and warns if it's newer than tested.
 //!
-//! Current tested version: **2.1.351**
+//! Current tested version: **2.1.352**
 //!
 //! Report compatibility issues at: <https://github.com/meawoppl/rust-claude-codes/pulls>
 //!
@@ -200,13 +200,14 @@ pub use io::{
     TaskListStatusesMessage, TaskNotificationMessage, TaskPatch, TaskProgressMessage,
     TaskReviewWarning, TaskReviewWarningKind, TaskStartedMessage, TaskStatus, TaskType,
     TaskUpdatedMessage, TaskUsage, ThinkingTokensMessage, ToolCallEnded, ToolMcpServer,
-    ToolPermissionDecision, ToolRefusedBy, ToolResultMeta, ToolResultRemedy, ToolResultRemedyKind,
-    ToolUseLabel, ToolUseMeta, TurnHandoffAvailableMessage, TurnPreemptedMessage, UiFocusMessage,
-    UiInvalidateMessage, UiInvalidatedInstance, UiLogMessage, UiNotifyCancelMessage,
-    UiNotifyMessage, UiPane, UiPanesMessage, UiPlacedMessage, UiPlacedRow, UiScrollMessage,
-    UiSiteComponent, UiStatusMessage, UiToastMessage, UsageReport, UsageReportExtraUsage,
-    UsageReportLimit, UsageReportRateLimits, UsageReportScope, UsageReportScopeLabel,
-    VcsMutationKind, VcsStateChangedMessage, ViewMode, WakeupPrompt, WorkerShuttingDownMessage,
+    ToolPermissionDecision, ToolRefusedBy, ToolResultMeta, ToolResultPart, ToolResultPartKind,
+    ToolResultRemedy, ToolResultRemedyKind, ToolUseLabel, ToolUseMeta, TurnHandoffAvailableMessage,
+    TurnPreemptedMessage, UiFocusMessage, UiInvalidateMessage, UiInvalidatedInstance, UiLogMessage,
+    UiNotifyCancelMessage, UiNotifyMessage, UiPane, UiPanesMessage, UiPlacedMessage, UiPlacedRow,
+    UiScrollMessage, UiSiteComponent, UiStatusMessage, UiToastMessage, UsageReport,
+    UsageReportExtraUsage, UsageReportLimit, UsageReportRateLimits, UsageReportScope,
+    UsageReportScopeLabel, VcsMutationKind, VcsStateChangedMessage, ViewMode, WakeupPrompt,
+    WorkerShuttingDownMessage,
 };
 
 // Additional top-level output message wrappers
