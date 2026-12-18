@@ -12,8 +12,9 @@
 //! GPT-6-Luna were added from the bundled catalog at `openai/codex@d63a9b83`
 //! (2026-10-06); GPT-6.1 Terra from `openai/codex@126a0ee9` (2026-10-27);
 //! GPT-6.2-Sol and GPT-6.2-Astra from `openai/codex@6c0cee50` (2026-11-17);
-//! GPT-6.3-Astra from `openai/codex@219674a3` (2026-12-11).
-//! Unknown slugs round-trip through [`CodexModel::Custom`].
+//! GPT-6.3-Astra from `openai/codex@219674a3` (2026-12-11); GPT-Reserve from
+//! the live catalog served to Codex CLI 0.179.0 (2026-12-18), which the
+//! bundled catalog does not list. Unknown slugs round-trip through [`CodexModel::Custom`].
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
@@ -51,6 +52,9 @@ pub enum CodexModel {
     /// Daybreak Red (`gpt-daybreak-red-latest`) — cyber-access program,
     /// 372k context; server-side gated.
     DaybreakRed,
+    /// GPT-Reserve (`gpt-reserve`) — hidden from the picker and gated by
+    /// the cyber-access program (enrollment required); server-side only.
+    GptReserve,
     /// GPT-5.6-Sol (`gpt-5.6-sol`).
     Gpt56Sol,
     /// GPT-5.6-Terra (`gpt-5.6-terra`).
@@ -87,6 +91,7 @@ impl CodexModel {
             Self::Gpt6Luna => "gpt-6-luna",
             Self::DaybreakBlue => "gpt-daybreak-blue-latest",
             Self::DaybreakRed => "gpt-daybreak-red-latest",
+            Self::GptReserve => "gpt-reserve",
             Self::Gpt56Sol => "gpt-5.6-sol",
             Self::Gpt56Terra => "gpt-5.6-terra",
             Self::Gpt56Luna => "gpt-5.6-luna",
@@ -118,6 +123,7 @@ impl CodexModel {
             Self::Gpt6Luna => "GPT-6-Luna",
             Self::DaybreakBlue => "Daybreak Blue",
             Self::DaybreakRed => "Daybreak Red",
+            Self::GptReserve => "GPT-Reserve",
             Self::Gpt56Sol => "GPT-5.6-Sol",
             Self::Gpt56Terra => "GPT-5.6-Terra",
             Self::Gpt56Luna => "GPT-5.6-Luna",
@@ -143,6 +149,7 @@ impl CodexModel {
             Self::Gpt6Luna,
             Self::DaybreakBlue,
             Self::DaybreakRed,
+            Self::GptReserve,
             Self::Gpt56Sol,
             Self::Gpt56Terra,
             Self::Gpt56Luna,
@@ -174,6 +181,7 @@ impl From<&str> for CodexModel {
             "gpt-6-luna" => Self::Gpt6Luna,
             "gpt-daybreak-blue-latest" => Self::DaybreakBlue,
             "gpt-daybreak-red-latest" => Self::DaybreakRed,
+            "gpt-reserve" => Self::GptReserve,
             "gpt-5.6-sol" => Self::Gpt56Sol,
             "gpt-5.6-terra" => Self::Gpt56Terra,
             "gpt-5.6-luna" => Self::Gpt56Luna,
@@ -241,6 +249,17 @@ mod tests {
             assert_eq!(json, format!("\"{slug}\""));
             assert_eq!(serde_json::from_str::<CodexModel>(&json).unwrap(), model);
         }
+    }
+
+    #[test]
+    fn test_gpt_reserve_live_catalog_entry() {
+        let model = CodexModel::from("gpt-reserve");
+        assert_eq!(model, CodexModel::GptReserve);
+        assert!(CodexModel::known().contains(&model));
+        assert_eq!(model.display_name(), "GPT-Reserve");
+        let json = serde_json::to_string(&model).unwrap();
+        assert_eq!(json, "\"gpt-reserve\"");
+        assert_eq!(serde_json::from_str::<CodexModel>(&json).unwrap(), model);
     }
 
     #[test]
