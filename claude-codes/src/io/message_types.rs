@@ -4760,7 +4760,10 @@ pub struct InitMessage {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub betas: Vec<String>,
 
-    /// Open-set protocol capability names supported by this CLI.
+    /// Open-set protocol capability names supported by this CLI, e.g.
+    /// `interrupt_receipt_v1`, `rewind_replaces_restart_v2`, and since CLI
+    /// 2.1.353 `rewind_refuse_if_open_elsewhere_v1` and
+    /// `rewind_if_unanswered_v1`. Ignore unknown values.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub capabilities: Vec<String>,
 

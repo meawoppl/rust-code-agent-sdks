@@ -694,7 +694,8 @@ pub struct ResultMessage {
     pub stop_reason: Option<String>,
 
     /// Why the session ended (e.g., "completed", "budget_exhausted",
-    /// "five_hour_line_reached" since CLI 2.1.345)
+    /// "five_hour_line_reached" since CLI 2.1.345, "conversation_ended"
+    /// since CLI 2.1.353). An open string: treat unknown values as opaque.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub terminal_reason: Option<String>,
 
@@ -2791,6 +2792,29 @@ mod tests {
         } else {
             panic!("Expected Result");
         }
+    }
+
+    #[test]
+    fn test_result_terminal_reason_conversation_ended() {
+        let json = r#"{
+            "type": "result",
+            "subtype": "success",
+            "is_error": false,
+            "duration_ms": 100,
+            "duration_api_ms": 90,
+            "num_turns": 1,
+            "session_id": "abc",
+            "total_cost_usd": 0.0,
+            "terminal_reason": "conversation_ended"
+        }"#;
+
+        let output: ClaudeOutput = serde_json::from_str(json).unwrap();
+        let ClaudeOutput::Result(res) = output else {
+            panic!("Expected Result");
+        };
+        assert_eq!(res.terminal_reason.as_deref(), Some("conversation_ended"));
+        let reserialized = serde_json::to_value(&res).unwrap();
+        assert_eq!(reserialized["terminal_reason"], "conversation_ended");
     }
 
     #[test]

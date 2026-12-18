@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.353] - 2026-12-18
+
+Tested against Claude CLI **2.1.353** (npm `latest` and `next`). 2.1.353 is
+a Bun AOT build, so the schema drift check exits 3 and the snapshot still
+reflects 2.1.337. Evidence for this release:
+
+- The live suite, including the wrapping audit
+  (`live_subagent_session_is_fully_wrapped`), passed against 2.1.353
+  (647 passed, 0 failed). No unmodeled wire fields surfaced.
+- `@anthropic-ai/claude-agent-sdk` 0.3.352 → 0.3.353: `TerminalReason`
+  gains `conversation_ended`; init `capabilities` gains
+  `rewind_refuse_if_open_elsewhere_v1` and `rewind_if_unanswered_v1`.
+  The rest is settings-schema churn (sandbox `network.default`/`appliesTo`
+  → `network.covers`, `sandbox.default` → `sandbox.limits`, filesystem
+  `allow`/`deny` lists) and doc comments, none of which this crate models.
+- Every snapshot label and key still occurs in the binary. As before, only
+  `batch_tool_uses` is missing.
+
+### Changed
+
+- `ResultMessage::terminal_reason` and `InitMessage::capabilities` docs list
+  the new open-set values. Both fields are strings, so no type changes.
+  Regression test: `test_result_terminal_reason_conversation_ended`.
+
+### Notes
+
+- Model catalog: the concrete model ids (31) and the `[1m]`/`opusplan`
+  selectors interned in the binary are identical to 2.1.352, so
+  `models.rs` does not change.
+
 ## [2.1.352] - 2026-12-17
 
 Tested against Claude CLI **2.1.352** (npm `latest` and `next`). 2.1.352 is
