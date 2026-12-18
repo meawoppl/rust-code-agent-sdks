@@ -200,9 +200,10 @@ impl MuseExecBuilder {
         self
     }
 
-    /// Built-in preset (`native-basic`, `miniswe`, `empty`, `ac_orch`,
-    /// `openai-apply-patch`). Passed through verbatim, so presets newer
-    /// than this list work too.
+    /// Built-in preset (`native-basic`, `miniswe`, `empty`, `ac_orch`;
+    /// Muse Code 1.5.1 dropped `openai-apply-patch`). Passed through
+    /// verbatim, so presets newer than this list work too, and a CLI that
+    /// no longer ships a preset is the one to reject it.
     pub fn preset(mut self, preset: impl Into<String>) -> Self {
         self.preset = Some(preset.into());
         self
@@ -249,7 +250,9 @@ impl MuseExecBuilder {
     }
 
     /// Meta reasoning effort (`none|minimal|low|medium|high|xhigh|max|ultra`;
-    /// `max` is advertised by the CLI since 1.2.1).
+    /// `max` is advertised by the CLI since 1.2.1). When unset, Muse Code
+    /// 1.5.1+ uses a tier saved in `settings.json` (for the model or for all
+    /// models) before the Meta model's own default.
     /// Not supported with [`Provider::Echo`].
     pub fn reasoning_effort(mut self, effort: impl Into<String>) -> Self {
         self.reasoning_effort = Some(effort.into());
@@ -683,6 +686,16 @@ mod tests {
         // Pure assembly — no `muse` install needed, so these run on any CI
         // host.
         builder.assembled_args()
+    }
+
+    /// Presets pass through verbatim, including one the CLI has since
+    /// dropped (`openai-apply-patch`, gone in Muse Code 1.5.1).
+    #[test]
+    fn preset_passes_through_verbatim() {
+        let b = MuseExecBuilder::new("p").preset("openai-apply-patch");
+        let got = args(&b);
+        let i = got.iter().position(|a| a == "--preset").unwrap();
+        assert_eq!(got[i + 1], "openai-apply-patch");
     }
 
     /// Every flag lands on the command line exactly as the CLI spells it —

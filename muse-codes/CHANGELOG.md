@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-18
+
+Re-pin to Muse Code **1.5.1** (`1.5.1-R11278.1`, from 1.5.0-R11039.1).
+No journal wire drift: the stream fingerprint matches the snapshot, a live
+`muse-spark-1.3` turn emits the same record kinds and payload keys, the
+live suite passes and `wirecheck run muse` passes 17/17. `muse exec
+--list-models` lists the same five Meta models, all in `MuseModel`. The MSP
+(`muse serve`) schema changes are additive and unmodeled here:
+`session/list` `sort` / `appliedSort` (`SessionListSort`: `updated`,
+`created`) and `otherWorkspacesHaveSessions`, `reportedModelId` on
+session token-usage params, the `mxp` extension entry removed, and
+`compatibilityEpoch` 1 → 2.
+
+### Changed
+
+- `MuseExecBuilder::preset` docs: Muse Code 1.5.1 no longer ships the
+  `openai-apply-patch` preset. Presets still pass through verbatim
+  (regression test `preset_passes_through_verbatim`).
+- `MuseExecBuilder::reasoning_effort` docs: when unset, 1.5.1 prefers a
+  tier saved in `settings.json` over the Meta model's own default.
+
 ## [1.5.0] - 2026-12-16
 
 Re-pin to Muse Code **1.5.0** (`1.5.0-R11039.1`, from 1.4.28-R10562.1).
