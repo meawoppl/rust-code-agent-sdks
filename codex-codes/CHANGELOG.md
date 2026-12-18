@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.41] - 2026-12-18
+
+Add the hidden GPT-Reserve model from the live Codex catalog. Still tested
+against Codex CLI **0.179.0**; both schema snapshots still match
+`openai/codex@main` (137c8858bf).
+
+### Added
+
+- `CodexModel::GptReserve` (`gpt-reserve`, "GPT-Reserve"). The catalog
+  served to Codex CLI 0.179.0 (`codex debug models`) lists it as hidden and
+  gated by the cyber-access program; the bundled `models.json` on main does
+  not list it yet.
+
+### Notes
+
+- The live catalog also marks `gpt-5.6-sol` and `gpt-5.6-terra` hidden. The
+  enum does not model visibility, so nothing changes for them.
+
 ## [0.169.40] - 2026-12-18
 
 Refresh both schema snapshots from `openai/codex@main` (951b67c536). Still
