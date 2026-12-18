@@ -67,6 +67,14 @@ pub enum PatchChangeKind {
         /// Set when the patch renames the file to this path.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         move_path: Option<String>,
+        /// The rename destination as an `env://<registered-id>/<path>` URI.
+        /// Older servers omit it.
+        #[serde(
+            rename = "movePathUri",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        move_path_uri: Option<String>,
     },
 }
 
@@ -74,6 +82,10 @@ pub enum PatchChangeKind {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FileUpdateChange {
     pub path: String,
+    /// The path as an `env://<registered-id>/<path>` URI that names its
+    /// environment. Older servers omit it.
+    #[serde(rename = "pathUri", default, skip_serializing_if = "Option::is_none")]
+    pub path_uri: Option<String>,
     pub kind: PatchChangeKind,
     /// Unified-diff snippet describing the change.
     #[serde(default)]
@@ -287,6 +299,38 @@ mod tests {
             item,
             ThreadItem::FileChange(ref f) if matches!(f.changes[0].kind, PatchChangeKind::Update { .. })
         ));
+    }
+
+    #[test]
+    fn test_file_change_environment_path_uris_round_trip() {
+        let json = serde_json::json!({
+            "path": "old.txt",
+            "pathUri": "env://build/D:/repo/old.txt",
+            "kind": {
+                "type": "update",
+                "move_path": "//server/share/new.txt",
+                "movePathUri": "env://build//server/share/new.txt"
+            },
+            "diff": "@@"
+        });
+        let change: FileUpdateChange = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(
+            change.path_uri.as_deref(),
+            Some("env://build/D:/repo/old.txt")
+        );
+        assert!(matches!(
+            change.kind,
+            PatchChangeKind::Update { ref move_path_uri, .. }
+                if move_path_uri.as_deref() == Some("env://build//server/share/new.txt")
+        ));
+        assert_eq!(serde_json::to_value(&change).unwrap(), json);
+
+        let legacy: FileUpdateChange =
+            serde_json::from_str(r#"{"path":"a.rs","kind":{"type":"update"},"diff":""}"#).unwrap();
+        assert_eq!(legacy.path_uri, None);
+        let wire = serde_json::to_value(&legacy).unwrap();
+        assert!(wire.get("pathUri").is_none());
+        assert!(wire["kind"].get("movePathUri").is_none());
     }
 
     #[test]

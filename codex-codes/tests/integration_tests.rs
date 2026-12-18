@@ -2462,3 +2462,55 @@ fn dynamic_tool_call_result_formats() {
         assert!(serde_json::from_value::<DynamicToolCallResult>(bad).is_err());
     }
 }
+
+/// fileChange payloads carry environment path URIs from openai/codex#69076,
+/// and older servers that omit them still parse.
+#[test]
+fn file_change_payload_environment_path_uris() {
+    use codex_codes::protocol::{EnvironmentPathUri, PatchChangeKind as WirePatchChangeKind};
+    use serde_json::json;
+
+    let wire = json!({
+        "type": "fileChange",
+        "id": "patch",
+        "status": "inProgress",
+        "changes": [{
+            "diff": "@@",
+            "kind": {
+                "type": "update",
+                "move_path": "//server/share/new.txt",
+                "movePathUri": "env://build//server/share/new.txt"
+            },
+            "path": "old.txt",
+            "pathUri": "env://build/D:/repo/old.txt"
+        }]
+    });
+    let payload: ThreadItemPayload = serde_json::from_value(wire.clone()).unwrap();
+    let ThreadItemPayload::FileChange { ref changes, .. } = payload else {
+        panic!("expected a fileChange payload");
+    };
+    assert_eq!(
+        changes[0].path_uri,
+        Some(EnvironmentPathUri("env://build/D:/repo/old.txt".into()))
+    );
+    let WirePatchChangeKind::Update {
+        ref move_path_uri, ..
+    } = changes[0].kind
+    else {
+        panic!("expected an update change");
+    };
+    assert_eq!(
+        move_path_uri.as_ref().map(|u| u.0.as_str()),
+        Some("env://build//server/share/new.txt")
+    );
+    assert_eq!(serde_json::to_value(&payload).unwrap(), wire);
+
+    let legacy = json!({
+        "type": "fileChange",
+        "id": "patch",
+        "status": "completed",
+        "changes": [{"diff": "", "kind": {"type": "update"}, "path": "a.rs"}]
+    });
+    let parsed: ThreadItemPayload = serde_json::from_value(legacy.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&parsed).unwrap(), legacy);
+}

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.39] - 2026-12-18
+
+Refresh both schema snapshots from `openai/codex@main` (19a97c7e7c). Re-pin
+the tested Codex CLI to **0.179.0**; the live tier passes against it.
+
+### Added
+
+- `EnvironmentPathUri`, a transparent `env://<registered-id>/<path>` string
+  that names the environment a path belongs to (openai/codex#69076).
+- Optional `pathUri` on `FileUpdateChange` and `movePathUri` on
+  `PatchChangeKind::Update`, in both the protocol types and
+  `io::items`. Older servers omit both, and they are left off the wire
+  when unset.
+
+### Notes
+
+- Model catalog: `codex-rs/models-manager/models.json` on main (19a97c7e7c)
+  lists the same 15 slugs, and all of them are in `models.rs`.
+
 ## [0.169.38] - 2026-12-17
 
 Refresh both schema snapshots from `openai/codex@main` (4e9173162c). Still

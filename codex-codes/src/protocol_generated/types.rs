@@ -2128,6 +2128,13 @@ pub struct EnvironmentConnectionNotification {
     pub thread_id: String,
 }
 
+/// A registered environment and absolute file path, serialized as
+/// `env://<registered-id>/<path>`. The host is the full, lowercase ID. A
+/// second leading slash in the path introduces a UNC server and share.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq, Hash)]
+#[serde(transparent)]
+pub struct EnvironmentPathUri(pub String);
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ErrorNotification {
@@ -2755,6 +2762,9 @@ pub struct FileUpdateChange {
     pub kind: PatchChangeKind,
     #[serde(default)]
     pub path: String,
+    /// Older servers omit this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path_uri: Option<EnvironmentPathUri>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -6066,6 +6076,12 @@ pub enum PatchChangeKind {
     Update {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         move_path: Option<String>,
+        #[serde(
+            rename = "movePathUri",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        move_path_uri: Option<EnvironmentPathUri>,
     },
 }
 
