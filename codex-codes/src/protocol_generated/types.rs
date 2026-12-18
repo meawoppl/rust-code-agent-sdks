@@ -3477,6 +3477,9 @@ pub enum GeneratedImageRef {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImageGenerationInputImage {
     pub path: LegacyAppPathString,
+    /// Environment-qualified spelling of `path`. Older servers omit this field.
+    #[serde(rename = "pathUri", default, skip_serializing_if = "Option::is_none")]
+    pub path_uri: Option<EnvironmentPathUri>,
     /// Lowercase SHA-256 of the file bytes read before image normalization.
     pub sha256: String,
 }
@@ -9330,6 +9333,9 @@ pub enum ThreadItemPayload {
     ImageView {
         id: String,
         path: LegacyAppPathString,
+        /// Environment-qualified spelling of `path`. Older servers omit this field.
+        #[serde(rename = "pathUri", default, skip_serializing_if = "Option::is_none")]
+        path_uri: Option<EnvironmentPathUri>,
     },
     Sleep {
         #[serde(rename = "durationMs")]
@@ -9370,8 +9376,24 @@ pub enum ThreadItemPayload {
             skip_serializing_if = "Option::is_none"
         )]
         revised_prompt: Option<String>,
+        /// Absolute spelling on the producing machine, which can run another OS.
         #[serde(rename = "savedPath", default, skip_serializing_if = "Option::is_none")]
         saved_path: Option<AbsolutePathBuf>,
+        /// Original spelling for display only when the file's machine is unknown and
+        /// `saved_path` cannot represent the path on this OS.
+        #[serde(
+            rename = "savedPathDisplay",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        saved_path_display: Option<String>,
+        /// Environment-qualified spelling of `saved_path`. Older servers omit this field.
+        #[serde(
+            rename = "savedPathUri",
+            default,
+            skip_serializing_if = "Option::is_none"
+        )]
+        saved_path_uri: Option<EnvironmentPathUri>,
         status: String,
         #[serde(
             rename = "transparentBackground",
