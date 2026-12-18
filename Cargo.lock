@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "codex-codes"
-version = "0.169.38"
+version = "0.169.39"
 dependencies = [
  "env_logger",
  "jsonschema",
