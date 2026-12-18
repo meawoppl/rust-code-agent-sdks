@@ -135,6 +135,7 @@ pub mod methods {
     pub const THREAD_SECTION_MOVE: &str = "thread/section/move";
     pub const ACCOUNT_RATELIMITRESETCREDIT_CONSUME: &str = "account/rateLimitResetCredit/consume";
     pub const ACCOUNT_WORKSPACEMESSAGES_READ: &str = "account/workspaceMessages/read";
+    pub const ACCOUNT_ORGANIZATIONMESSAGES_DISMISS: &str = "account/organizationMessages/dismiss";
     pub const ACCOUNT_SECURITYSETUP_READ: &str = "account/securitySetup/read";
     pub const EXTERNALAGENTCONFIG_IMPORT_READHISTORIES: &str =
         "externalAgentConfig/import/readHistories";

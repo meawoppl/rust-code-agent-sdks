@@ -307,6 +307,10 @@ pub fn client_request_samples() -> Vec<(&'static str, Value)> {
         ),
         ("account/logout", json!({})),
         (
+            "account/organizationMessages/dismiss",
+            json!({"messageId": "x", "scopeId": "x"}),
+        ),
+        (
             "account/rateLimitResetCredit/consume",
             json!({"idempotencyKey": "x"}),
         ),
