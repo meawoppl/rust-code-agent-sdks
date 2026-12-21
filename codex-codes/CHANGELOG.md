@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.44] - 2026-12-21
+
+Refresh both schema snapshots from `openai/codex@main` (ef93530). Still
+tested against Codex CLI **0.179.0**.
+
+### Notes
+
+- openai/codex#69889 added the optional `useVoiceBackendObserver` flag to
+  the `existingCall` variant of `ThreadRealtimeStartTransport`. The
+  experimental `thread/realtime/start` method is not in the published
+  schema and nothing references the transport, so it stays unmodeled.
+  This is a snapshot-only change.
+- New test `realtime_start_transport_is_snapshot_only` pins that
+  reachability and the new field's shape.
+- Model catalog: `models.json` on main (219674a, unchanged) lists 15 slugs
+  and the live `codex debug models` catalog lists 13. All are in
+  `models.rs`.
+
 ## [0.169.43] - 2026-12-21
 
 Refresh both schema snapshots from `openai/codex@main` (37c4a20). Still
