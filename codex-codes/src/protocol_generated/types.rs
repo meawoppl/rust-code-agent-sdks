@@ -730,6 +730,14 @@ pub struct BrowserUseRequirements {
         skip_serializing_if = "Option::is_none"
     )]
     pub disable_auto_review: Option<bool>,
+    /// Managed policy for letting the browser bypass the network sandbox
+    /// (openai/codex#69839). Explicit `false` is preserved on the wire.
+    #[serde(
+        rename = "bypassNetworkSandboxPolicy",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub bypass_network_sandbox_policy: Option<bool>,
     /// Managed requirements for the browser extension (openai/codex#51194).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extension: Option<BrowserUseExtensionRequirements>,

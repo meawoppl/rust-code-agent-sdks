@@ -2285,6 +2285,26 @@ fn main_drift_2026_10_05_fields_round_trip() {
     assert_eq!(phase, MessagePhase::PartialAnswer);
 }
 
+/// openai/codex#69839: `browserUse.bypassNetworkSandboxPolicy` in
+/// `configRequirements/read`, with explicit `true` and `false` preserved.
+#[test]
+fn browser_use_bypass_network_sandbox_policy_round_trips() {
+    use codex_codes::protocol::BrowserUseRequirements;
+
+    for value in [true, false] {
+        let raw = serde_json::json!({"bypassNetworkSandboxPolicy": value});
+        let parsed: BrowserUseRequirements = serde_json::from_value(raw.clone()).unwrap();
+        assert_eq!(parsed.bypass_network_sandbox_policy, Some(value));
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), raw);
+    }
+
+    let unset = BrowserUseRequirements::default();
+    assert!(serde_json::to_value(&unset)
+        .unwrap()
+        .get("bypassNetworkSandboxPolicy")
+        .is_none());
+}
+
 /// `mcpServer/resource/read` forwards optional caller `_meta` (openai/codex#59509).
 #[test]
 fn mcp_resource_read_params_meta_round_trips() {

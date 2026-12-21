@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.43] - 2026-12-21
+
+Refresh both schema snapshots from `openai/codex@main` (37c4a20). Still
+tested against Codex CLI **0.179.0**.
+
+### Added
+
+- `BrowserUseRequirements::bypass_network_sandbox_policy`
+  (`bypassNetworkSandboxPolicy`), the managed browser network-sandbox
+  bypass policy that `configRequirements/read` now returns
+  (openai/codex#69839). Explicit `true` and `false` both round-trip.
+- New test `browser_use_bypass_network_sandbox_policy_round_trips`.
+
+### Notes
+
+- Model catalog: `models.json` on main (219674a, unchanged) lists 15 slugs
+  and the live `codex debug models` catalog lists 13. All are in
+  `models.rs`.
+
 ## [0.169.42] - 2026-12-20
 
 Refresh both schema snapshots from `openai/codex@main` (fe97343, current
