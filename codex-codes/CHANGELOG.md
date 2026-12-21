@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.42] - 2026-12-20
+
+Refresh both schema snapshots from `openai/codex@main` (fe97343, current
+main 6fde165). Still tested against Codex CLI **0.179.0**.
+
+### Notes
+
+- openai/codex#69723 added `ThreadImageRef` and the optional `detail` and
+  `imageRef` fields on the `steerInlineImage` turn metadata record, plus
+  `generationId` and `imageRef` on `generatedImage`. These records hang
+  off `ThreadTurnMetadataPage`, which no method references, so they stay
+  unmodeled. This is a snapshot-only change.
+- New test `turn_metadata_records_are_snapshot_only` pins that
+  reachability, so it fails if upstream wires the records into a method.
+- Model catalog: `models.json` on main (219674a, unchanged) lists 15 slugs
+  and the live `codex debug models` catalog lists 13. All are in
+  `models.rs`.
+
 ## [0.169.41] - 2026-12-18
 
 Add the hidden GPT-Reserve model from the live Codex catalog. Still tested
