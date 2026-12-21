@@ -2653,3 +2653,36 @@ fn turn_metadata_records_are_snapshot_only() {
     required.sort_unstable();
     assert_eq!(required, ["index", "itemId", "turnId"]);
 }
+
+/// The realtime start transport (openai/codex#69889 added the optional
+/// `useVoiceBackendObserver` on `existingCall`) is snapshot-only: the
+/// experimental `thread/realtime/start` method is absent from the published
+/// schema, so nothing references the transport. If upstream wires it into
+/// a method, it needs modeling.
+#[test]
+fn realtime_start_transport_is_snapshot_only() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schemas/");
+    let v2: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(format!("{dir}codex_app_server_protocol.v2.schemas.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    let defs = v2["definitions"].as_object().unwrap();
+    let needle = "\"#/definitions/ThreadRealtimeStartTransport\"";
+    assert!(defs.values().all(|body| !body.to_string().contains(needle)));
+
+    let existing_call = defs["ThreadRealtimeStartTransport"]["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|variant| variant["title"] == "ExistingCallThreadRealtimeStartTransport")
+        .unwrap();
+    assert_eq!(
+        existing_call["properties"]["useVoiceBackendObserver"]["type"],
+        "boolean"
+    );
+    assert_eq!(
+        existing_call["required"],
+        serde_json::json!(["callId", "type"])
+    );
+}
