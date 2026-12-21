@@ -2586,3 +2586,50 @@ fn file_change_payload_environment_path_uris() {
     let parsed: ThreadItemPayload = serde_json::from_value(legacy.clone()).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), legacy);
 }
+
+/// Snapshot-only definitions stay unreachable from the protocol: the turn
+/// metadata records (and `ThreadImageRef`, openai/codex#69723) hang off
+/// `ThreadTurnMetadataPage`, which no request, response or notification
+/// references. If upstream wires them into a method, they need modeling.
+#[test]
+fn turn_metadata_records_are_snapshot_only() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/schemas/");
+    let v2: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(format!("{dir}codex_app_server_protocol.v2.schemas.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    let defs = v2["definitions"].as_object().unwrap();
+    let referrers = |name: &str| -> Vec<&str> {
+        let needle = format!("\"#/definitions/{name}\"");
+        let mut found: Vec<&str> = defs
+            .iter()
+            .filter(|(_, body)| body.to_string().contains(&needle))
+            .map(|(key, _)| key.as_str())
+            .collect();
+        found.sort_unstable();
+        found
+    };
+
+    assert_eq!(referrers("ThreadImageRef"), ["ThreadTurnMetadataRecord"]);
+    assert_eq!(
+        referrers("ThreadTurnMetadataRecord"),
+        ["ThreadMetadataEntry"]
+    );
+    assert_eq!(referrers("ThreadMetadataEntry"), ["ThreadTurnMetadataPage"]);
+    assert!(referrers("ThreadTurnMetadataPage").is_empty());
+
+    let bundle =
+        std::fs::read_to_string(format!("{dir}codex_app_server_protocol.schemas.json")).unwrap();
+    assert!(!bundle.contains("/ThreadTurnMetadataPage\""));
+
+    let image_ref = &defs["ThreadImageRef"];
+    let mut required: Vec<&str> = image_ref["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    required.sort_unstable();
+    assert_eq!(required, ["index", "itemId", "turnId"]);
+}
