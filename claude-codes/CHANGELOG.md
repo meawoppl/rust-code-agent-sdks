@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.354] - 2026-12-21
+
+Tested against Claude CLI **2.1.354** (npm `latest` and `next`). 2.1.354 is
+a Bun AOT build, so the schema drift check exits 3 and the snapshot still
+reflects 2.1.337. Evidence for this release:
+
+- The live suite, including the wrapping audit
+  (`live_subagent_session_is_fully_wrapped`), passed against 2.1.354
+  (613 passed, 0 failed). No unmodeled wire fields surfaced.
+- `@anthropic-ai/claude-agent-sdk` 0.3.353 → 0.3.354: no stream-json
+  message changes. The diff adds sandbox settings (`ask`, `yesCovers`),
+  `@alpha` Remote Control host and fork-copy helpers, `readUsageStats`,
+  and doc comments, none of which this crate models.
+- Every snapshot label and key still occurs in the binary. As before, only
+  `batch_tool_uses` is missing.
+
+### Added
+
+- `ClaudeModel::Opus56` (`claude-opus-5-6`, "Opus 5.6") and
+  `ClaudeModel::Sonnet56` (`claude-sonnet-5-6`, "Sonnet 5.6"), new in the
+  2.1.354 model registry. Regression test: `test_cli_2_1_354_models`.
+
+### Changed
+
+- The `opus` and `sonnet` alias docs now name their 2.1.354 first-party
+  targets. A live run resolved `opus`, `opus[1m]` and `best` to
+  `claude-opus-5-6`, and `sonnet`, `sonnet[1m]` and `opusplan` (outside
+  plan mode) to `claude-sonnet-5-6`. Alias semantics are unchanged.
+
 ## [2.1.353] - 2026-12-18
 
 Tested against Claude CLI **2.1.353** (npm `latest` and `next`). 2.1.353 is

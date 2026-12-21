@@ -17,10 +17,10 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ClaudeModel {
     /// Newest Sonnet-family model (floating alias `sonnet`). Resolves to
-    /// `claude-sonnet-5-5` first-party as of CLI 2.1.284.
+    /// `claude-sonnet-5-6` first-party as of CLI 2.1.354.
     Sonnet,
     /// Newest Opus-family model (floating alias `opus`). Resolves to
-    /// `claude-opus-5-5` first-party as of CLI 2.1.280.
+    /// `claude-opus-5-6` first-party as of CLI 2.1.354.
     Opus,
     /// Newest Haiku-family model (floating alias `haiku`). Resolves to
     /// `claude-haiku-5-5` first-party as of CLI 2.1.293; Bedrock, Vertex,
@@ -57,8 +57,10 @@ pub enum ClaudeModel {
     Mythos51,
     /// Mythos 5 (`claude-mythos-5`).
     Mythos5,
-    /// Opus 5.5 (`claude-opus-5-5`), released 2026-09-22 — the new
+    /// Opus 5.6 (`claude-opus-5-6`), added in CLI 2.1.354 — the new
     /// first-party float target of the `opus` alias.
+    Opus56,
+    /// Opus 5.5 (`claude-opus-5-5`), released 2026-09-22.
     Opus55,
     /// Opus 5 (`claude-opus-5`).
     Opus5,
@@ -74,8 +76,10 @@ pub enum ClaudeModel {
     Opus41,
     /// Opus 4 (`claude-opus-4-0`).
     Opus40,
-    /// Sonnet 5.5 (`claude-sonnet-5-5`), released 2026-09-28 — the new
+    /// Sonnet 5.6 (`claude-sonnet-5-6`), added in CLI 2.1.354 — the new
     /// first-party float target of the `sonnet` alias.
+    Sonnet56,
+    /// Sonnet 5.5 (`claude-sonnet-5-5`), released 2026-09-28.
     Sonnet55,
     /// Sonnet 5 (`claude-sonnet-5`).
     Sonnet5,
@@ -120,6 +124,7 @@ impl ClaudeModel {
             Self::Mythos52 => "claude-mythos-5-2",
             Self::Mythos51 => "claude-mythos-5-1",
             Self::Mythos5 => "claude-mythos-5",
+            Self::Opus56 => "claude-opus-5-6",
             Self::Opus55 => "claude-opus-5-5",
             Self::Opus5 => "claude-opus-5",
             Self::Opus48 => "claude-opus-4-8",
@@ -128,6 +133,7 @@ impl ClaudeModel {
             Self::Opus45 => "claude-opus-4-5",
             Self::Opus41 => "claude-opus-4-1",
             Self::Opus40 => "claude-opus-4-0",
+            Self::Sonnet56 => "claude-sonnet-5-6",
             Self::Sonnet55 => "claude-sonnet-5-5",
             Self::Sonnet5 => "claude-sonnet-5",
             Self::Sonnet46 => "claude-sonnet-4-6",
@@ -166,6 +172,7 @@ impl ClaudeModel {
             Self::Mythos52 => "Mythos 5.2",
             Self::Mythos51 => "Mythos 5.1",
             Self::Mythos5 => "Mythos 5",
+            Self::Opus56 => "Opus 5.6",
             Self::Opus55 => "Opus 5.5",
             Self::Opus5 => "Opus 5",
             Self::Opus48 => "Opus 4.8",
@@ -174,6 +181,7 @@ impl ClaudeModel {
             Self::Opus45 => "Opus 4.5",
             Self::Opus41 => "Opus 4.1",
             Self::Opus40 => "Opus 4",
+            Self::Sonnet56 => "Sonnet 5.6",
             Self::Sonnet55 => "Sonnet 5.5",
             Self::Sonnet5 => "Sonnet 5",
             Self::Sonnet46 => "Sonnet 4.6",
@@ -223,6 +231,7 @@ impl ClaudeModel {
             Self::Mythos52,
             Self::Mythos51,
             Self::Mythos5,
+            Self::Opus56,
             Self::Opus55,
             Self::Opus5,
             Self::Opus48,
@@ -231,6 +240,7 @@ impl ClaudeModel {
             Self::Opus45,
             Self::Opus41,
             Self::Opus40,
+            Self::Sonnet56,
             Self::Sonnet55,
             Self::Sonnet5,
             Self::Sonnet46,
@@ -269,6 +279,7 @@ impl From<&str> for ClaudeModel {
             "claude-mythos-5-2" => Self::Mythos52,
             "claude-mythos-5-1" => Self::Mythos51,
             "claude-mythos-5" => Self::Mythos5,
+            "claude-opus-5-6" => Self::Opus56,
             "claude-opus-5-5" => Self::Opus55,
             "claude-opus-5" => Self::Opus5,
             "claude-opus-4-8" => Self::Opus48,
@@ -277,6 +288,7 @@ impl From<&str> for ClaudeModel {
             "claude-opus-4-5" => Self::Opus45,
             "claude-opus-4-1" => Self::Opus41,
             "claude-opus-4-0" => Self::Opus40,
+            "claude-sonnet-5-6" => Self::Sonnet56,
             "claude-sonnet-5-5" => Self::Sonnet55,
             "claude-sonnet-5" => Self::Sonnet5,
             "claude-sonnet-4-6" => Self::Sonnet46,
@@ -457,5 +469,22 @@ mod tests {
         assert_eq!(back, ClaudeModel::Haiku55);
         assert_eq!(ClaudeModel::Haiku55.display_name(), "Haiku 5.5");
         assert!(!ClaudeModel::Haiku55.is_alias());
+    }
+
+    /// CLI 2.1.354 adds `claude-opus-5-6` and `claude-sonnet-5-6`.
+    #[test]
+    fn test_cli_2_1_354_models() {
+        for (model, id, label) in [
+            (ClaudeModel::Opus56, "claude-opus-5-6", "Opus 5.6"),
+            (ClaudeModel::Sonnet56, "claude-sonnet-5-6", "Sonnet 5.6"),
+        ] {
+            assert_eq!(model.cli_arg(), id);
+            assert_eq!(model.display_name(), label);
+            assert!(!model.is_alias());
+            assert!(ClaudeModel::known().contains(&model));
+            let json = serde_json::to_string(&model).unwrap();
+            assert_eq!(json, format!("\"{id}\""));
+            assert_eq!(serde_json::from_str::<ClaudeModel>(&json).unwrap(), model);
+        }
     }
 }
