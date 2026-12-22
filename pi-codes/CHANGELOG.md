@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-22
+
+Re-pin to pi **1.11.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+`dist/cli/*.d.ts`, `dist/core/{messages,bash-executor}.d.ts`, the packaged
+RPC and JSON docs, and pi-ai `dist/types.d.ts` are identical to 1.10.0. No
+wire changes; the live suite passes unmodified.
+
+- pi-agent-core only adds the in-process `missingToolError` hook, which does
+  not reach the wire.
+- pi's other changes cover `models.json` decision and image models, provider
+  model data (`claude-opus-5-6`, `claude-sonnet-5-6`, `gemini-helium`),
+  Radius defaults and billing labels, and the TUI. Model ids stay plain
+  strings here, so nothing needs modeling.
+- pi's file tools now use paths as given: a leading `@` and Unicode spaces
+  are kept.
+
 ## [1.10.0] - 2026-12-12
 
 Re-pin to pi **1.10.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
