@@ -381,6 +381,14 @@ pub struct RunTerminal {
     pub extra: serde_json::Map<String, Value>,
 }
 
+/// Deserializes a present key, including a JSON `null`, as `Some`.
+fn present_value<'de, D>(deserializer: D) -> Result<Option<Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Value::deserialize(deserializer).map(Some)
+}
+
 /// `run.usage` — per-run call counts and token usage, emitted once just
 /// before `run.terminal.*` (Muse Code 1.4.11+). Unlike every other record
 /// it arrives on its own [`StreamKind::ExecUsage`] stream, as an ephemeral
@@ -397,6 +405,16 @@ pub struct RunUsage {
     pub cancelled_calls: u64,
     /// Whether subagent usage is rolled into these totals.
     pub children_included: bool,
+    /// Subagent usage rollup (Muse Code 1.5.4+). Every observed run sends
+    /// `null`, including meta runs that spawned a subagent, so the shape is
+    /// kept opaque. `None` means the key was absent (pre-1.5.4 journals);
+    /// a wire `null` is `Some(Value::Null)` so it round-trips.
+    #[serde(
+        default,
+        deserialize_with = "present_value",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub children: Option<Value>,
     /// Per-model breakdown.
     pub models: Vec<RunUsageModel>,
     /// Subscription allowance snapshot; `null` on the echo provider and on
@@ -588,6 +606,44 @@ mod tests {
         assert_eq!(allowance.window.as_deref(), Some("weekly"));
         assert_eq!(allowance.resets_at_ms, Some(1780531400000));
         assert_eq!(serde_json::to_value(&u).unwrap(), payload);
+    }
+
+    #[test]
+    fn run_usage_1_5_4_children_null_round_trips() {
+        let payload = json!({
+            "kind": "run_usage",
+            "command_id": "cmd-1",
+            "run_stream": {"kind": "run", "id": "run-1"},
+            "models": [{
+                "model": null,
+                "input_tokens": 0,
+                "cached_tokens": 0,
+                "output_tokens": 0,
+                "reasoning_tokens": 0,
+                "calls": 1
+            }],
+            "calls": 1,
+            "completed_calls": 1,
+            "failed_calls": 0,
+            "cancelled_calls": 0,
+            "children_included": false,
+            "children": null,
+            "allowance": null
+        });
+        let MusePayload::RunUsage(u) =
+            MusePayload::from_parts("run.usage", payload.clone()).unwrap()
+        else {
+            panic!("expected RunUsage");
+        };
+        assert_eq!(u.children, Some(Value::Null));
+        assert!(u.extra.is_empty(), "children must be typed, not in extra");
+        assert_eq!(serde_json::to_value(&u).unwrap(), payload);
+
+        let mut legacy = payload;
+        legacy.as_object_mut().unwrap().remove("children");
+        let u: RunUsage = serde_json::from_value(legacy.clone()).unwrap();
+        assert_eq!(u.children, None);
+        assert_eq!(serde_json::to_value(&u).unwrap(), legacy);
     }
 
     #[test]

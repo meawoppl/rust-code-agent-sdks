@@ -40,7 +40,7 @@ the least-bad scheme.)
 - **`claude-codes`** — currently `claude-codes 2.1.355`, tested against Claude CLI `2.1.355`.
 - **`codex-codes`** — currently `codex-codes 0.169.44`, tested against Codex CLI `0.179.0`.
 - **`opencode-codes`** — currently `opencode-codes 1.19.6`, tested against opencode `1.19.6`.
-- **`muse-codes`** — currently `muse-codes 1.5.1`, tested against Muse Code `1.5.1` (build `1.5.1-R11278.1`).
+- **`muse-codes`** — currently `muse-codes 1.5.4`, tested against Muse Code `1.5.4` (build `1.5.4-R11531.1`).
 - **`antigravity-codes`** — currently `antigravity-codes 0.1.25`, tested against google-antigravity `0.1.24` (the wheel its bundled harness was generated from).
 - **`pi-codes`** — currently `pi-codes 1.11.0`, tested against pi `1.11.0` (`@earendil-works/pi-coding-agent`; live tier: credential-free RPC surface + model turns and tool conformance when a provider key is present).
 
