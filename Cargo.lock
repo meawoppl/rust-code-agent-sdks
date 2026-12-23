@@ -328,7 +328,7 @@ dependencies = [
 
 [[package]]
 name = "claude-codes"
-version = "2.1.355"
+version = "2.1.357"
 dependencies = [
  "anyhow",
  "base64",
@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "codex-codes"
-version = "0.169.44"
+version = "0.169.45"
 dependencies = [
  "env_logger",
  "jsonschema",

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.45] - 2026-12-23
+
+Re-pin to Codex CLI **0.180.0**; the live tier passes against it. No API
+changes: the schema the 0.180.0 binary generates is a subset of the
+committed snapshots, which still match `openai/codex@main` (52baeae).
+
+### Notes
+
+- Model catalog: the 13 slugs in the live `codex debug models` catalog and
+  the bundled `models.json` on main (219674a, unchanged) are all in
+  `models.rs`.
+
 ## [0.169.44] - 2026-12-21
 
 Refresh both schema snapshots from `openai/codex@main` (ef93530). Still
