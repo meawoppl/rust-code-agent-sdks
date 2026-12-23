@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.4] - 2026-12-22
+
+Re-pin to Muse Code **1.5.4** (`1.5.4-R11531.1`, from 1.5.1-R11278.1).
+
+### Added
+
+- `RunUsage::children`: `run.usage` now carries a `children` key (subagent
+  usage rollup). Every observed run sends `null`, including a meta run that
+  spawned a native subagent, so the value is kept as an opaque
+  `Option<Value>`: `None` when the key is absent (pre-1.5.4), `Some(Null)`
+  for a wire `null`, so both shapes round-trip.
+- `test_cases/echo_basic_1_5_4.jsonl` echo-provider capture.
+
+No other journal drift: the stream fingerprint differs only in this key.
+`muse exec --list-models` lists the same five Meta models, all in
+`MuseModel`. The MSP (`muse serve`) schema changes are additive and
+unmodeled here: `WorkflowChild.totalTokens` plus description text. The
+`--trust-workspace` help text now notes that it also starts MCP servers.
+
 ## [1.5.1] - 2026-12-18
 
 Re-pin to Muse Code **1.5.1** (`1.5.1-R11278.1`, from 1.5.0-R11039.1).
