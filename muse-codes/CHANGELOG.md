@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.5] - 2026-12-24
+
+Re-pin to Muse Code **1.5.5** (`1.5.5-R11585.1`, from 1.5.4-R11531.1). No
+API changes and no journal wire drift: the stream fingerprint matches the
+snapshot, and the live suite passed against 1.5.5.
+`muse exec --list-models` lists the same five Meta models, all in
+`MuseModel`. The MSP (`muse serve`) schema gained three optional
+experimental fields, which are unmodeled here:
+`InitializeResult.logFormatGeneration`, `Item.localTrim` and
+`Item.statusOperation`.
+
 ## [1.5.4] - 2026-12-22
 
 Re-pin to Muse Code **1.5.4** (`1.5.4-R11531.1`, from 1.5.1-R11278.1).
