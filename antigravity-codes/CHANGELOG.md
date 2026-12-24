@@ -5,6 +5,10 @@ All notable changes to `antigravity-codes` are documented here.
 The version tracks the `google-antigravity` release whose harness the crate was
 generated from and tested against.
 
+## 0.1.26
+
+- Accept single-frame local harness conversation replays up to the existing 64 MiB message limit. Report WebSocket capacity errors directly.
+
 ## [0.1.25] - 2026-11-30
 
 Crate-side release; still tested against `google-antigravity` 0.1.24.

@@ -5,6 +5,7 @@ use std::time::Duration;
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 use crate::error::{Error, Result};
@@ -38,7 +39,14 @@ pub(crate) async fn connect(port: u16, api_key: &str) -> Result<Socket> {
             };
             request.headers_mut().insert(API_KEY_HEADER, key.clone());
 
-            match tokio_tungstenite::connect_async(request).await {
+            // The harness sends the full initialization replay as a single frame.
+            // Allow it up to the existing 64 MiB message budget on this loopback socket.
+            let config = WebSocketConfig {
+                max_frame_size: Some(64 << 20),
+                max_message_size: Some(64 << 20),
+                ..WebSocketConfig::default()
+            };
+            match tokio_tungstenite::connect_async_with_config(request, Some(config), false).await {
                 Ok((socket, _response)) => {
                     log::debug!("connected to harness at {url}");
                     return Ok(socket);
@@ -53,4 +61,28 @@ pub(crate) async fn connect(port: u16, api_key: &str) -> Result<Socket> {
         port,
         attempts: MAX_ATTEMPTS,
     })
+}
+
+#[cfg(test)]
+mod replay_tests {
+    use super::*;
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::{accept_async, tungstenite::Message};
+
+    #[tokio::test]
+    async fn receives_a_single_replay_frame_larger_than_16_mib() {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let size = (16 << 20) + 1;
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut ws = accept_async(stream).await.unwrap();
+            ws.send(Message::Text("x".repeat(size))).await.unwrap();
+        });
+        let mut ws = connect(port, "test").await.unwrap();
+        assert_eq!(ws.next().await.unwrap().unwrap().len(), size);
+        server.await.unwrap();
+    }
 }

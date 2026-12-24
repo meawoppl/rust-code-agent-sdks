@@ -163,6 +163,11 @@ impl RawClient {
                 Some(Ok(message)) => message,
                 Some(Err(e)) => {
                     self.closed = true;
+                    // A local size limit is definitive, even if the harness logged
+                    // unrelated startup information on stderr.
+                    if matches!(e, tokio_tungstenite::tungstenite::Error::Capacity(_)) {
+                        return Err(Error::from(e));
+                    }
                     // A harness that dies mid-turn drops the TCP connection
                     // without a close frame, which tungstenite reports as a
                     // protocol violation. The useful diagnosis is on stderr.
