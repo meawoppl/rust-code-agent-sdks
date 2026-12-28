@@ -5,6 +5,17 @@ All notable changes to `antigravity-codes` are documented here.
 The version tracks the `google-antigravity` release whose harness the crate was
 generated from and tested against.
 
+## [0.1.26] - 2026-12-28
+
+Crate-side release; still tested against `google-antigravity` 0.1.24.
+
+### Added
+
+- `AntigravityModel::GeminiHelium` (`gemini-helium`) and
+  `AntigravityModel::Gemini4Helium` (`gemini-4-helium`), the Gemini 4
+  family's low-cost worker model. Both ids appear in the Gemini API
+  `models.list` as of 2026-12-28. Neither is a floating alias.
+
 ## [0.1.25] - 2026-11-30
 
 Crate-side release; still tested against `google-antigravity` 0.1.24.
