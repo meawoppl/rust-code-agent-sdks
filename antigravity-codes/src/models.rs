@@ -6,7 +6,7 @@
 //! [`ModelBuilder::vertex`](crate::ModelBuilder::vertex) (and to a host's
 //! `--model` flag).
 //!
-//! The table is the Gemini API `models.list` (checked 2026-11-30) filtered to
+//! The table is the Gemini API `models.list` (checked 2026-12-28) filtered to
 //! `generateContent` text models, minus ids Google retires or routes elsewhere
 //! (see `antigravity-codes/tests/schemas/gemini_model_exclusions.txt`). The
 //! scheduled drift agent re-runs that comparison with
@@ -25,6 +25,12 @@ pub enum AntigravityModel {
     FlashLatest,
     /// Newest Flash-Lite model (floating alias `gemini-flash-lite-latest`).
     FlashLiteLatest,
+    /// Gemini Helium (`gemini-helium`), the Gemini 4 family's low-cost worker
+    /// model, listed by `models.list` from 2026-12-28.
+    GeminiHelium,
+    /// Gemini 4 Helium (`gemini-4-helium`), the versioned id `models.list`
+    /// lists next to `gemini-helium`.
+    Gemini4Helium,
     /// Gemini 4 Neon (`gemini-4-neon`), released 2026-11-18.
     Gemini4Neon,
     /// Gemini 4 Hydrogen (`gemini-4-hydrogen`), released 2026-11-12.
@@ -60,6 +66,8 @@ impl AntigravityModel {
             Self::ProLatest => "gemini-pro-latest",
             Self::FlashLatest => "gemini-flash-latest",
             Self::FlashLiteLatest => "gemini-flash-lite-latest",
+            Self::GeminiHelium => "gemini-helium",
+            Self::Gemini4Helium => "gemini-4-helium",
             Self::Gemini4Neon => "gemini-4-neon",
             Self::Gemini4Hydrogen => "gemini-4-hydrogen",
             Self::Gemini4Carbon => "gemini-4-carbon",
@@ -86,6 +94,8 @@ impl AntigravityModel {
             Self::ProLatest => "Gemini Pro Latest",
             Self::FlashLatest => "Gemini Flash Latest",
             Self::FlashLiteLatest => "Gemini Flash-Lite Latest",
+            Self::GeminiHelium => "Gemini Helium",
+            Self::Gemini4Helium => "Gemini 4 Helium",
             Self::Gemini4Neon => "Gemini 4 Neon",
             Self::Gemini4Hydrogen => "Gemini 4 Hydrogen",
             Self::Gemini4Carbon => "Gemini 4 Carbon",
@@ -120,6 +130,8 @@ impl AntigravityModel {
             Self::ProLatest,
             Self::FlashLatest,
             Self::FlashLiteLatest,
+            Self::GeminiHelium,
+            Self::Gemini4Helium,
             Self::Gemini4Neon,
             Self::Gemini4Hydrogen,
             Self::Gemini4Carbon,
@@ -199,5 +211,23 @@ mod tests {
         );
         assert!(AntigravityModel::catalog_default().is_alias());
         assert!(!AntigravityModel::Gemini4Neon.is_alias());
+    }
+
+    #[test]
+    fn helium_ids_resolve_to_their_variants() {
+        assert_eq!(
+            AntigravityModel::from("models/gemini-helium"),
+            AntigravityModel::GeminiHelium
+        );
+        assert_eq!(
+            AntigravityModel::from("gemini-4-helium"),
+            AntigravityModel::Gemini4Helium
+        );
+        assert_eq!(
+            AntigravityModel::GeminiHelium.display_name(),
+            "Gemini Helium"
+        );
+        assert!(!AntigravityModel::GeminiHelium.is_alias());
+        assert!(!AntigravityModel::Gemini4Helium.is_alias());
     }
 }
