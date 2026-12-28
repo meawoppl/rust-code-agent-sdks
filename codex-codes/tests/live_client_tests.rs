@@ -649,6 +649,7 @@ async fn test_typed_message_audit_strict() {
                     }
                     Notification::TerminalInteraction(_) => "TerminalInteraction",
                     Notification::McpToolCallProgress(_) => "McpToolCallProgress",
+                    Notification::ModelListChanged(_) => "ModelListChanged",
                     Notification::ModelRerouted(_) => "ModelRerouted",
                     Notification::ModelSafetyBufferingUpdated(_) => "ModelSafetyBufferingUpdated",
                     Notification::ModelVerification(_) => "ModelVerification",

@@ -5484,6 +5484,15 @@ pub struct ModelListResponse {
     pub next_cursor: Option<String>,
 }
 
+/// The default provider or its model list changed. Repeat `model/list` with
+/// the same filters and no `cursor` to start from the first page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelListChangedNotification {
+    #[serde(rename = "modelProvider", default)]
+    pub model_provider: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelProviderCapabilitiesReadParams {
@@ -6969,6 +6978,13 @@ pub struct PluginSummary {
         skip_serializing_if = "Option::is_none"
     )]
     pub installed_at: Option<i64>,
+    /// Absolute path on the app-server host to the installed package, when resolved.
+    #[serde(
+        rename = "installedPath",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub installed_path: Option<LegacyAppPathString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interface: Option<PluginInterface>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

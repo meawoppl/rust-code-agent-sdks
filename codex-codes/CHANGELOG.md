@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.169.46] - 2026-12-28
+
+Refresh both schema snapshots from `openai/codex@main` (cfbdbdc). Still
+tested against Codex CLI **0.180.0**.
+
+### Added
+
+- `Notification::ModelListChanged` for the new `model/list/changed`
+  notification (openai/codex#70606), with `ModelListChangedNotification`
+  and the `methods::MODEL_LIST_CHANGED` constant. The server sends it when
+  the default provider or its model list changes; repeat `model/list`
+  from the first page.
+- `PluginSummary::installed_path` (`installedPath`), the absolute path of
+  the installed package on the app-server host (openai/codex#70617).
+
+### Notes
+
+- Model catalog: the 15 slugs in the bundled `models.json` on main
+  (219674a, unchanged) and the 11 in the live `codex debug models`
+  catalog are all in `models.rs`.
+
 ## [0.169.45] - 2026-12-23
 
 Re-pin to Codex CLI **0.180.0**; the live tier passes against it. No API
