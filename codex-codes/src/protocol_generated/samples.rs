@@ -121,6 +121,7 @@ pub fn server_notification_samples() -> Vec<(&'static str, Value)> {
             "mcpServer/startupStatus/updated",
             json!({"name": "x", "status": "starting"}),
         ),
+        ("model/list/changed", json!({"modelProvider": "x"})),
         (
             "model/rerouted",
             json!({"fromModel": "x", "reason": "highRiskCyberActivity", "threadId": "x", "toModel": "x", "turnId": "x"}),

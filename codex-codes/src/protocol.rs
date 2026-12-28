@@ -191,6 +191,7 @@ pub mod methods {
     pub const ACCOUNT_UPDATED: &str = "account/updated";
     pub const ACCOUNT_GATEWAY_OAUTH_CHANGED: &str = "account/gatewayOAuth/changed";
     pub const APP_LIST_UPDATED: &str = "app/list/updated";
+    pub const MODEL_LIST_CHANGED: &str = "model/list/changed";
     pub const COMMAND_EXEC_OUTPUT_DELTA: &str = "command/exec/outputDelta";
     pub const EXTERNAL_AGENT_CONFIG_IMPORT_COMPLETED: &str = "externalAgentConfig/import/completed";
     pub const FUZZY_FILE_SEARCH_SESSION_COMPLETED: &str = "fuzzyFileSearch/sessionCompleted";

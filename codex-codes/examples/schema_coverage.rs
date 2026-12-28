@@ -436,6 +436,7 @@ mod samples {
             methods::ACCOUNT_UPDATED,
             methods::ACCOUNT_GATEWAY_OAUTH_CHANGED,
             methods::APP_LIST_UPDATED,
+            methods::MODEL_LIST_CHANGED,
             methods::COMMAND_EXEC_OUTPUT_DELTA,
             methods::EXTERNAL_AGENT_CONFIG_IMPORT_COMPLETED,
             methods::FUZZY_FILE_SEARCH_SESSION_COMPLETED,

@@ -41,7 +41,7 @@ use crate::protocol::{
     ItemGuardianApprovalReviewCompletedNotification, ItemGuardianApprovalReviewStartedNotification,
     ItemStartedNotification, McpServerEventStreamNotification,
     McpServerOauthLoginCompletedNotification, McpServerStatusUpdatedNotification,
-    McpToolCallProgressNotification, ModelReroutedNotification,
+    McpToolCallProgressNotification, ModelListChangedNotification, ModelReroutedNotification,
     ModelSafetyBufferingUpdatedNotification, ModelVerificationNotification, PlanDeltaNotification,
     ProcessExitedNotification, ProcessOutputDeltaNotification, ProjectChangedNotification,
     ReasoningSummaryPartAddedNotification, ReasoningSummaryTextDeltaNotification,
@@ -161,6 +161,8 @@ pub enum Notification {
     GatewayOAuthChanged(GatewayOAuthChangedNotification),
     /// `app/list/updated`
     AppListUpdated(AppListUpdatedNotification),
+    /// `model/list/changed`
+    ModelListChanged(ModelListChangedNotification),
     /// `command/exec/outputDelta`
     CommandExecOutputDelta(CommandExecOutputDeltaNotification),
     /// `externalAgentConfig/import/completed`
@@ -327,6 +329,7 @@ impl Notification {
             Self::AccountUpdated(_) => methods::ACCOUNT_UPDATED,
             Self::GatewayOAuthChanged(_) => methods::ACCOUNT_GATEWAY_OAUTH_CHANGED,
             Self::AppListUpdated(_) => methods::APP_LIST_UPDATED,
+            Self::ModelListChanged(_) => methods::MODEL_LIST_CHANGED,
             Self::CommandExecOutputDelta(_) => methods::COMMAND_EXEC_OUTPUT_DELTA,
             Self::ExternalAgentConfigImportCompleted(_) => {
                 methods::EXTERNAL_AGENT_CONFIG_IMPORT_COMPLETED
@@ -590,6 +593,9 @@ impl Notification {
             methods::APP_LIST_UPDATED => {
                 serde_json::from_value(params_value).map(Self::AppListUpdated)
             }
+            methods::MODEL_LIST_CHANGED => {
+                serde_json::from_value(params_value).map(Self::ModelListChanged)
+            }
             methods::COMMAND_EXEC_OUTPUT_DELTA => {
                 serde_json::from_value(params_value).map(Self::CommandExecOutputDelta)
             }
@@ -774,6 +780,7 @@ impl Notification {
             Self::AccountUpdated(v) => pack(methods::ACCOUNT_UPDATED, v),
             Self::GatewayOAuthChanged(v) => pack(methods::ACCOUNT_GATEWAY_OAUTH_CHANGED, v),
             Self::AppListUpdated(v) => pack(methods::APP_LIST_UPDATED, v),
+            Self::ModelListChanged(v) => pack(methods::MODEL_LIST_CHANGED, v),
             Self::CommandExecOutputDelta(v) => pack(methods::COMMAND_EXEC_OUTPUT_DELTA, v),
             Self::ExternalAgentConfigImportCompleted(v) => {
                 pack(methods::EXTERNAL_AGENT_CONFIG_IMPORT_COMPLETED, v)
@@ -1084,6 +1091,50 @@ mod tests {
         assert!(matches!(n, Notification::AgentMessageDelta(_)));
         let back = serde_json::to_value(&n).unwrap();
         assert_eq!(back, wire);
+    }
+
+    #[test]
+    fn test_model_list_changed_round_trips() {
+        let wire = serde_json::json!({
+            "method": "model/list/changed",
+            "params": {"modelProvider": "openai"},
+        });
+        let n: Notification = serde_json::from_value(wire.clone()).unwrap();
+        match &n {
+            Notification::ModelListChanged(v) => assert_eq!(v.model_provider, "openai"),
+            other => panic!("expected ModelListChanged, got {:?}", other),
+        }
+        assert_eq!(n.method(), "model/list/changed");
+        assert_eq!(serde_json::to_value(&n).unwrap(), wire);
+    }
+
+    #[test]
+    fn test_plugin_summary_installed_path_round_trips() {
+        use crate::protocol_generated::types::PluginSummary;
+
+        let mut wire = serde_json::json!({
+            "authPolicy": "ON_INSTALL",
+            "enabled": true,
+            "id": "demo@market",
+            "installPolicy": "AVAILABLE",
+            "installed": true,
+            "name": "demo",
+            "source": {"type": "local", "path": "/plugins/demo"},
+            "installedPath": "/home/u/.codex/plugins/demo",
+        });
+        let summary: PluginSummary = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(
+            summary.installed_path.as_ref().map(|p| p.0.as_str()),
+            Some("/home/u/.codex/plugins/demo")
+        );
+        let back = serde_json::to_value(&summary).unwrap();
+        assert_eq!(back["installedPath"], wire["installedPath"]);
+
+        wire.as_object_mut().unwrap().remove("installedPath");
+        let summary: PluginSummary = serde_json::from_value(wire).unwrap();
+        assert_eq!(summary.installed_path, None);
+        let back = serde_json::to_value(&summary).unwrap();
+        assert!(back.get("installedPath").is_none());
     }
 
     #[test]
