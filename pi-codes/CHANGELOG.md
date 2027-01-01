@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2027-01-01
+
+Re-pin to pi **1.12.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
+`dist/cli/*.d.ts`, `dist/core/{messages,bash-executor}.d.ts`, the packaged
+docs, `pi --help`, and pi-ai `dist/types.d.ts` are identical to 1.11.0. No
+wire changes; the live suite passes unmodified.
+
+- pi's `bash` tool now counts the elapsed time in its timeout message from
+  when the shell was spawned.
+- pi's other changes cover sign-in wording, a `semver` security update, and
+  provider model data. Model ids stay plain strings here, so nothing needs
+  modeling.
+
 ## [1.11.0] - 2026-12-22
 
 Re-pin to pi **1.11.0**. `dist/modes/json-event.d.ts`, `dist/modes/rpc/*`,
