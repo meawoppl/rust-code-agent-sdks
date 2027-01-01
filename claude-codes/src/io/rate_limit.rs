@@ -469,6 +469,16 @@ pub struct RateLimitInfo {
         skip_serializing_if = "Option::is_none"
     )]
     pub usage_scopes: Option<RateLimitUsageScopes>,
+    /// Weekly pace usage reported under `fastWeeklyPace`. The CLI labels
+    /// frames that carry it as `_pace` rate-limit events; the public SDK
+    /// types do not describe it. In the CLI since at least 2.1.356; first
+    /// seen on the wire in a 2.1.358 live audit.
+    #[serde(
+        rename = "fastWeeklyPace",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub fast_weekly_pace: Option<FastWeeklyPace>,
     /// Overage status (e.g., rejected, allowed)
     #[serde(skip_serializing_if = "Option::is_none", rename = "overageStatus")]
     pub overage_status: Option<OverageStatus>,
@@ -772,6 +782,16 @@ pub struct UnifiedWindowUsage {
     pub surpassed_threshold: Option<f64>,
 }
 
+/// Weekly pace usage, from [`RateLimitInfo::fast_weekly_pace`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FastWeeklyPace {
+    /// Fraction used (usually 0.0–1.0).
+    pub utilization: f64,
+    /// Unix epoch seconds when it resets.
+    #[serde(rename = "resetsAt")]
+    pub resets_at: u64,
+}
+
 /// Per-model usage limits, from [`RateLimitInfo::usage_scopes`]
 /// (CLI 2.1.347+). The plan has no such limit when `claimed` is absent and
 /// `others` is empty. The CLI does not age these readings, so compare
@@ -862,8 +882,9 @@ impl<'de> Deserialize<'de> for RateLimitErrorCode {
 #[cfg(test)]
 mod tests {
     use super::{
-        OverageDisabledReason, OveragePeriodUtilization, OverageStatus, RateLimitErrorCode,
-        RateLimitStatus, RateLimitWindow, UsageCreditOffer, UsageCreditOfferKind,
+        FastWeeklyPace, OverageDisabledReason, OveragePeriodUtilization, OverageStatus,
+        RateLimitErrorCode, RateLimitStatus, RateLimitWindow, UsageCreditOffer,
+        UsageCreditOfferKind,
     };
     use crate::io::ClaudeOutput;
 
@@ -990,6 +1011,26 @@ mod tests {
         assert_eq!(info.error_code, Some(RateLimitErrorCode::CreditsRequired));
         assert_eq!(info.can_user_purchase_credits, Some(true));
         assert_eq!(info.has_chargeable_saved_payment_method, Some(false));
+
+        let round_trip = serde_json::to_value(output).unwrap();
+        let original: serde_json::Value = serde_json::from_str(json).unwrap();
+        assert_eq!(round_trip, original);
+    }
+
+    #[test]
+    fn test_rate_limit_fast_weekly_pace_2_1_358() {
+        // Live frame from CLI 2.1.358 (scope key and ids redacted).
+        let json = r#"{"type":"rate_limit_event","rate_limit_info":{"fastWeeklyPace":{"resetsAt":1799154000,"utilization":0.51},"isUsingOverage":false,"overageDisabledReason":"org_level_disabled","overageStatus":"rejected","rateLimitType":"seven_day","resetsAt":1799154000,"status":"allowed","unifiedWindows":{"seven_day":{"resetsAt":1799154000,"status":"allowed","utilization":0.51}},"usageScopes":{"others":{"scope":{"at_limit":false,"resets_at":1799154000,"utilization":0.8}}}},"session_id":"abc","uuid":"def","written_at":"2026-12-31T21:23:12.826Z"}"#;
+
+        let output: ClaudeOutput = serde_json::from_str(json).unwrap();
+        let evt = output.as_rate_limit_event().unwrap();
+        assert_eq!(
+            evt.rate_limit_info.fast_weekly_pace,
+            Some(FastWeeklyPace {
+                utilization: 0.51,
+                resets_at: 1799154000,
+            })
+        );
 
         let round_trip = serde_json::to_value(output).unwrap();
         let original: serde_json::Value = serde_json::from_str(json).unwrap();

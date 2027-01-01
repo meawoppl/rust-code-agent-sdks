@@ -223,10 +223,10 @@ pub use io::{assert_fully_wrapped, audit_frame, FrameAudit};
 
 // Rate limit types
 pub use io::{
-    AdminRequestOffer, AdminRequestOfferState, MemberSpendLimit, OverageDisabledReason,
-    OveragePeriodUtilization, OverageStatus, RateLimitErrorCode, RateLimitEvent, RateLimitInfo,
-    RateLimitScope, RateLimitStatus, RateLimitWindow, SpendLimitPeriod, UsageCreditOffer,
-    UsageCreditOfferKind,
+    AdminRequestOffer, AdminRequestOfferState, FastWeeklyPace, MemberSpendLimit,
+    OverageDisabledReason, OveragePeriodUtilization, OverageStatus, RateLimitErrorCode,
+    RateLimitEvent, RateLimitInfo, RateLimitScope, RateLimitStatus, RateLimitWindow,
+    SpendLimitPeriod, UsageCreditOffer, UsageCreditOfferKind,
 };
 
 // Usage types

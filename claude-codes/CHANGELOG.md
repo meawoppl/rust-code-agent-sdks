@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.359] - 2026-12-31
+
+Still tested against Claude CLI **2.1.358**. The live wrapping audit
+(`live_subagent_session_is_fully_wrapped`) found a `rate_limit_info` field
+that the crate dropped. The field is already in the 2.1.356–2.1.358
+binaries and appeared on the wire for the first time on 2026-12-31.
+
+### Added
+
+- `RateLimitInfo::fast_weekly_pace` (`fastWeeklyPace`) and the
+  `FastWeeklyPace` struct (`utilization`, `resetsAt`). The CLI labels
+  frames that carry it as `_pace` rate-limit events. The public Agent SDK
+  types do not describe it.
+
 ## [2.1.358] - 2026-12-24
 
 Re-pin to Claude CLI **2.1.358** (npm `latest`). No API changes. 2.1.358 is
